@@ -52,6 +52,9 @@ export function SheetTrackerPanel({
   const [savingPublish, setSavingPublish] = useState(false);
   const [showAttendanceCards, setShowAttendanceCards] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  // Rows are compact by default so the admin sees many days at once; each row can be expanded.
+  const [rowsExpandedByDefault, setRowsExpandedByDefault] = useState(false);
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [isExportingAttendancePng, setIsExportingAttendancePng] = useState(false);
   const attendanceCardRef = useRef<HTMLDivElement>(null);
 
@@ -265,6 +268,13 @@ export function SheetTrackerPanel({
     return weeks[selectedWeek] ?? [];
   }, [days, selectedWeek, weeks]);
 
+  const allRowsExpanded =
+    displayedDays.length > 0 && displayedDays.every((d) => expandedRows[d.id] ?? rowsExpandedByDefault);
+
+  function toggleRow(dayId: string) {
+    setExpandedRows((current) => ({ ...current, [dayId]: !(current[dayId] ?? rowsExpandedByDefault) }));
+  }
+
   // Winner selection / ranking toggle
   async function handleToggleWinner(submission: Row, day: Row) {
     setBusySubId(submission.id);
@@ -316,160 +326,24 @@ export function SheetTrackerPanel({
     <div
       className={
         isMaximized
-          ? "fixed inset-0 z-50 bg-[#f8f9fa] dark:bg-zinc-950 p-3 sm:p-5 overflow-auto space-y-3"
-          : "space-y-3"
+          ? "fixed inset-0 z-50 bg-[#f8f9fa] dark:bg-zinc-950 p-2 sm:p-3 overflow-auto space-y-2"
+          : "space-y-2"
       }
     >
-      {/* 1. Single Jhalak: Student Attendance & Performance Summary (Collapsible) */}
-      <div className="rounded-2xl border border-outline-variant bg-surface-lowest p-3 sm:p-3.5 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAttendanceCards(!showAttendanceCards)}
-            className="flex items-center gap-2 text-left group min-w-0"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition shadow-2xs">
-              <Icon name="fact_check" className="text-sm" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xs sm:text-sm font-bold text-on-surface group-hover:text-primary transition">
-                  Daily Attendance &amp; Work Tracker
-                </h3>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-low border border-outline-variant/60 px-2 py-0.2 text-[10px] font-bold text-on-surface-variant">
-                  {members.length} {members.length === 1 ? "Student" : "Students"}
-                </span>
-                <span className="text-[11px] text-primary font-bold inline-flex items-center gap-0.5">
-                  <Icon name={showAttendanceCards ? "expand_less" : "expand_more"} className="text-xs" />
-                  <span>{showAttendanceCards ? "Hide Cards" : "Show Cards"}</span>
-                </span>
-              </div>
-              <p className="text-[11px] text-on-surface-variant line-clamp-1">
-                {showAttendanceCards
-                  ? "Single-glance view of all students assigned to this campaign."
-                  : "Click to view individual consistency, done and missed counts for each student."}
-              </p>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Quick summary stats in collapsed view */}
-            <div className="hidden sm:flex items-center gap-2 text-[11px] font-semibold text-on-surface-variant bg-surface-low px-2.5 py-1 rounded-lg border border-outline-variant/40">
-              <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                ✅ {studentStats.reduce((sum, s) => sum + s.totalSubmitted, 0)} Done
-              </span>
-              <span>·</span>
-              <span className="text-red-600 dark:text-red-400 font-bold">
-                ❌ {studentStats.reduce((sum, s) => sum + s.missedCount, 0)} Missed
-              </span>
-            </div>
-
-            <button
-              type="button"
-              disabled={isExportingAttendancePng}
-              onClick={handleExportAttendancePng}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 shadow-2xs transition"
-              title="Download compact WhatsApp attendance image for this campaign"
-            >
-              <Icon name="photo_camera" className="text-sm text-emerald-600 dark:text-emerald-400" />
-              <span>{isExportingAttendancePng ? "Saving..." : "WhatsApp Image"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAttendanceCards(!showAttendanceCards)}
-              className="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-low px-2.5 py-1 text-xs font-bold text-on-surface hover:text-primary hover:border-primary/50 shadow-2xs transition"
-            >
-              <Icon name={showAttendanceCards ? "expand_less" : "expand_more"} className="text-sm" />
-              <span>{showAttendanceCards ? "Collapse" : "Expand"}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* The 10 Student Cards Grid (Only visible when expanded) */}
-        {showAttendanceCards && (
-          <div className="mt-3 pt-3 border-t border-outline-variant/60 animate-in fade-in duration-150">
-            {members.length === 0 ? (
-              <div className="py-3 text-center text-xs text-on-surface-variant">
-                No students allotted yet. Go to the <span className="font-bold text-primary">Team &amp; Students</span> tab to assign students to this page.
-              </div>
-            ) : (
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {studentStats.map((stat) => (
-                  <div
-                    key={stat.studentId}
-                    className="flex flex-col justify-between rounded-xl border border-outline-variant/80 bg-surface-low/50 p-2.5 transition hover:border-primary/40"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate font-bold text-xs text-on-surface">
-                            {stat.student?.full_name || "Student"}
-                          </p>
-                          <p className="truncate text-[10px] text-on-surface-variant">
-                            {stat.student?.email || "No email"}
-                          </p>
-                        </div>
-                        {stat.winnerCount > 0 && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.2 text-[9px] font-black text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                            ⭐ {stat.winnerCount} won
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2 flex items-center justify-between text-[11px]">
-                        <span className="text-on-surface-variant">Consistency:</span>
-                        <span className="font-black text-on-surface">{stat.percent}%</span>
-                      </div>
-
-                      {/* Progress bar */}
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-container">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            stat.percent >= 80 ? "bg-emerald-500" : stat.percent >= 50 ? "bg-amber-500" : "bg-red-500"
-                          }`}
-                          style={{ width: `${stat.percent}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between border-t border-outline-variant/40 pt-1.5 text-[10px]">
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                        ✅ {stat.totalSubmitted} Done
-                      </span>
-                      {stat.missedCount > 0 ? (
-                        <span className="text-red-600 dark:text-red-400 font-semibold">
-                          ❌ {stat.missedCount} Missed
-                        </span>
-                      ) : (
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                          0 Missed
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 2. Week-Wise Selector Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* 1. One compact toolbar: weeks + attendance summary + exports + row controls */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-lowest px-2 py-1.5 shadow-2xs">
+        <div className="hide-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto">
           <button
             type="button"
             onClick={() => setSelectedWeek("all")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+            className={`h-7 shrink-0 rounded-lg px-2 text-[11px] font-bold transition-all ${
               selectedWeek === "all"
                 ? "bg-primary text-on-primary shadow-xs"
                 : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:text-primary hover:bg-surface-low"
             }`}
           >
-            All Weeks ({days.length} Days)
+            All ({days.length})
           </button>
-
           {weekNumbers.map((wNum) => {
             const count = (weeks[wNum] ?? []).length;
             const startDay = (wNum - 1) * 7 + 1;
@@ -479,96 +353,181 @@ export function SheetTrackerPanel({
                 key={wNum}
                 type="button"
                 onClick={() => setSelectedWeek(wNum)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                title={`Days ${startDay}-${endDay}`}
+                className={`h-7 shrink-0 rounded-lg px-2 text-[11px] font-bold transition-all ${
                   selectedWeek === wNum
                     ? "bg-primary text-on-primary shadow-xs"
                     : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:text-primary hover:bg-surface-low"
                 }`}
               >
-                Week {String(wNum).padStart(2, "0")} (Days {startDay}-{endDay})
+                W{String(wNum).padStart(2, "0")} <span className="font-normal opacity-80">({startDay}-{endDay})</span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* All Tasks Summary PNG button */}
+        <span className="hidden h-5 w-px bg-outline-variant/60 md:block" />
+
+        <button
+          type="button"
+          onClick={() => setShowAttendanceCards(!showAttendanceCards)}
+          title="Show / hide student attendance cards"
+          className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2 text-[11px] font-bold transition ${
+            showAttendanceCards ? "border-primary bg-primary/10 text-primary" : "border-outline-variant bg-surface-low text-on-surface hover:border-primary/50"
+          }`}
+        >
+          <Icon name="fact_check" className="text-[15px] text-primary" />
+          <span>{members.length} Students</span>
+          <span className="text-emerald-700 dark:text-emerald-400">✅ {studentStats.reduce((sum, s) => sum + s.totalSubmitted, 0)}</span>
+          <span className="text-red-600 dark:text-red-400">❌ {studentStats.reduce((sum, s) => sum + s.missedCount, 0)}</span>
+          <Icon name={showAttendanceCards ? "expand_less" : "expand_more"} className="text-[14px]" />
+        </button>
+
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setRowsExpandedByDefault(!allRowsExpanded);
+              setExpandedRows({});
+            }}
+            title={allRowsExpanded ? "Collapse all rows" : "Expand all rows"}
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-outline-variant bg-surface-lowest px-2 text-[11px] font-bold text-on-surface hover:text-primary hover:border-primary/50 transition"
+          >
+            <Icon name={allRowsExpanded ? "unfold_less" : "unfold_more"} className="text-[15px]" />
+            <span className="hidden sm:inline">{allRowsExpanded ? "Collapse all" : "Expand all"}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isExportingAttendancePng}
+            onClick={handleExportAttendancePng}
+            title="Download compact WhatsApp attendance image for this campaign"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-50 px-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 transition"
+          >
+            <Icon name="photo_camera" className="text-[14px] text-emerald-600 dark:text-emerald-400" />
+            <span className="hidden lg:inline">{isExportingAttendancePng ? "Saving..." : "WhatsApp"}</span>
+          </button>
+
           <button
             type="button"
             disabled={isExportingAllTasksPng}
             onClick={handleExportAllTasksPng}
-            title="Download a consolidated PNG image of all tasks showing submitted and missing students"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 shadow-xs transition"
+            title="Download a consolidated PNG of all tasks showing submitted and missing students"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-50 px-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 transition"
           >
-            <Icon name="photo_camera" className="text-sm text-emerald-600 dark:text-emerald-400" />
-            <span>{isExportingAllTasksPng ? "Generating..." : "Task-Wise PNG Report"}</span>
+            <Icon name="summarize" className="text-[14px] text-emerald-600 dark:text-emerald-400" />
+            <span className="hidden lg:inline">{isExportingAllTasksPng ? "Generating..." : "Task-wise PNG"}</span>
           </button>
 
-          {/* Maximize Workspace Button */}
           <button
             type="button"
             onClick={() => setIsMaximized(!isMaximized)}
             title={isMaximized ? "Exit Fullscreen (Esc)" : "Maximize Sheet Workspace"}
-            className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold transition shadow-xs ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${
               isMaximized
                 ? "bg-primary text-on-primary"
                 : "border border-outline-variant bg-surface-lowest text-on-surface hover:text-primary hover:border-primary/50"
             }`}
           >
-            <Icon name={isMaximized ? "fullscreen_exit" : "fullscreen"} className="text-base" />
-            <span className="hidden sm:inline">{isMaximized ? "Exit Fullscreen" : "Maximize Sheet"}</span>
+            <Icon name={isMaximized ? "fullscreen_exit" : "fullscreen"} className="text-[16px]" />
           </button>
 
           {onAddDay && (
             <button
               type="button"
               onClick={onAddDay}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary hover:bg-primary-container shadow-sm transition-all"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-bold text-on-primary hover:bg-primary-container shadow-xs transition-all"
             >
-              <Icon name="add" className="text-base" /> + Add Day / Topic
+              <Icon name="add" className="text-[15px]" /> Add Day
             </button>
           )}
-          <span className="text-xs text-on-surface-variant">
-            Total <span className="font-bold text-on-surface">{displayedDays.length}</span> days
-          </span>
         </div>
       </div>
 
-      {/* 3. Google Sheet Interactive Grid */}
-      <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest shadow-sm">
-        <div className="overflow-x-auto">
+      {/* Student attendance cards (only when opened from the toolbar) */}
+      {showAttendanceCards && (
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-2.5 shadow-2xs animate-in fade-in duration-150">
+          {members.length === 0 ? (
+            <div className="py-3 text-center text-xs text-on-surface-variant">
+              No students allotted yet. Go to the <span className="font-bold text-primary">Team</span> tab to assign students to this page.
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {studentStats.map((stat) => (
+                <div
+                  key={stat.studentId}
+                  className="rounded-lg border border-outline-variant/80 bg-surface-low/50 p-2 transition hover:border-primary/40"
+                >
+                  <div className="flex items-start justify-between gap-1">
+                    <p className="truncate text-xs font-bold text-on-surface" title={stat.student?.email || ""}>
+                      {stat.student?.full_name || "Student"}
+                    </p>
+                    {stat.winnerCount > 0 && (
+                      <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[9px] font-black text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        ⭐ {stat.winnerCount}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-[10px]">
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">✅ {stat.totalSubmitted}</span>
+                    <span className={`font-semibold ${stat.missedCount > 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600"}`}>
+                      ❌ {stat.missedCount}
+                    </span>
+                    <span className="font-black text-on-surface">{stat.percent}%</span>
+                  </div>
+                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface-container">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        stat.percent >= 80 ? "bg-emerald-500" : stat.percent >= 50 ? "bg-amber-500" : "bg-red-500"
+                      }`}
+                      style={{ width: `${stat.percent}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2. Google Sheet Interactive Grid — fills the viewport, header stays visible */}
+      <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-lowest shadow-sm">
+        <div
+          className="overflow-auto"
+          style={{ maxHeight: isMaximized ? "calc(100vh - 90px)" : "calc(100vh - 130px)" }}
+        >
           <table className="w-full text-left text-xs border-collapse">
-            <thead>
+            <thead className="sticky top-0 z-20">
               <tr className="border-b border-outline-variant bg-surface-low text-on-surface-variant">
-                <th className="w-24 p-3 font-bold sticky left-0 bg-surface-low z-10 border-r border-outline-variant/60">
-                  Day # / Date
+                <th className="w-28 px-2 py-2 font-bold sticky left-0 bg-surface-low z-30 border-r border-outline-variant/60">
+                  Day / Date
                 </th>
-                <th className="min-w-[220px] max-w-[280px] p-3 font-bold border-r border-outline-variant/60">
-                  Topic & Content Guideline
+                <th className="min-w-[200px] max-w-[260px] px-2 py-2 font-bold border-r border-outline-variant/60 bg-surface-low">
+                  Topic
                 </th>
                 {members.map((member) => (
                   <th
                     key={member.student_id}
-                    className="min-w-[200px] max-w-[240px] p-3 font-bold border-r border-outline-variant/60 bg-surface-low/80"
+                    className="min-w-[150px] max-w-[220px] px-2 py-2 font-bold border-r border-outline-variant/60 bg-surface-low"
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <Icon name="person" className="text-sm text-primary" />
                       <span className="truncate">{member.student?.full_name || "Student"}</span>
                     </div>
                   </th>
                 ))}
-                <th className="min-w-[180px] p-3 font-bold border-r border-outline-variant/60">
-                  Winning Best Pick ⭐
+                <th className="min-w-[140px] px-2 py-2 font-bold border-r border-outline-variant/60 bg-surface-low">
+                  Best Pick ⭐
                 </th>
-                <th className="min-w-[200px] p-3 font-bold">
-                  Published FB Post Link
+                <th className="min-w-[140px] px-2 py-2 font-bold bg-surface-low">
+                  FB Post Link
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/40">
               {displayedDays.length === 0 ? (
                 <tr>
-                  <td colSpan={3 + members.length} className="p-8 text-center text-on-surface-variant">
+                  <td colSpan={4 + members.length} className="p-8 text-center text-on-surface-variant">
                     No days planned in this week yet.
                   </td>
                 </tr>
@@ -577,6 +536,8 @@ export function SheetTrackerPanel({
                   const today = todayIso();
                   const isToday = day.post_date === today;
                   const isPast = day.post_date && day.post_date < today;
+                  const isOpen = expandedRows[day.id] ?? rowsExpandedByDefault;
+                  const cellPad = isOpen ? "p-2.5" : "px-2 py-1.5";
 
                   // Find winning submission if any
                   const winningSub = submissions.find(
@@ -586,109 +547,141 @@ export function SheetTrackerPanel({
                   return (
                     <tr
                       key={day.id}
-                      className={`transition-colors hover:bg-surface-low/40 ${
-                        isToday ? "bg-primary/5" : ""
-                      }`}
+                      className={`transition-colors hover:bg-surface-low/40 ${isToday ? "bg-primary/5" : ""}`}
                     >
-                      {/* Day # and Date */}
-                      <td className="p-3 align-top font-bold text-on-surface sticky left-0 bg-surface-lowest z-10 border-r border-outline-variant/60">
-                        <div className="flex flex-col">
-                          <span className="inline-flex items-center gap-1">
-                            Day #{day.day_number}
-                            {isToday && (
-                              <span className="rounded-full bg-primary px-1.5 py-0.2 text-[9px] font-black text-on-primary uppercase">
-                                Today
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-[11px] font-normal text-on-surface-variant mt-0.5">
-                            {formatDate(day.post_date)}
-                          </span>
+                      {/* Day # and Date (row toggle) */}
+                      <td className={`${cellPad} align-top font-bold text-on-surface sticky left-0 bg-surface-lowest z-10 border-r border-outline-variant/60`}>
+                        <div className="flex items-start gap-1">
                           <button
                             type="button"
-                            disabled={isExportingTaskPng && exportingDay?.id === day.id}
-                            onClick={() => handleExportTaskPng(day)}
-                            className="mt-2 inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition shadow-2xs w-fit"
-                            title={`Download Task PNG for Day #${day.day_number} (Submitted & Missing students)`}
+                            onClick={() => toggleRow(day.id)}
+                            title={isOpen ? "Collapse row" : "Expand row"}
+                            className="rounded p-0.5 text-on-surface-variant hover:bg-surface-low hover:text-primary"
                           >
-                            <Icon name="photo_camera" className="text-xs text-emerald-600 dark:text-emerald-400" />
-                            <span>{isExportingTaskPng && exportingDay?.id === day.id ? "Saving…" : "Task PNG"}</span>
+                            <Icon name={isOpen ? "expand_less" : "expand_more"} className="text-[16px]" />
                           </button>
+                          <div className="flex min-w-0 flex-col">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                              Day #{day.day_number}
+                              {isToday && (
+                                <span className="rounded-full bg-primary px-1 text-[8px] font-black text-on-primary uppercase">
+                                  Today
+                                </span>
+                              )}
+                            </span>
+                            <span className="whitespace-nowrap text-[10px] font-normal text-on-surface-variant">
+                              {formatDate(day.post_date)}
+                            </span>
+                            {isOpen && (
+                              <button
+                                type="button"
+                                disabled={isExportingTaskPng && exportingDay?.id === day.id}
+                                onClick={() => handleExportTaskPng(day)}
+                                className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 transition"
+                                title={`Download Task PNG for Day #${day.day_number} (Submitted & Missing students)`}
+                              >
+                                <Icon name="photo_camera" className="text-xs text-emerald-600 dark:text-emerald-400" />
+                                <span>{isExportingTaskPng && exportingDay?.id === day.id ? "Saving…" : "Task PNG"}</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </td>
 
                       {/* Topic & Content Idea */}
-                      <td className="p-3 align-top border-r border-outline-variant/60">
-                        <div className="space-y-1.5">
-                          <div className="flex items-start justify-between gap-1">
-                            <p className="font-bold text-on-surface leading-snug">
-                              {day.theme || "Topic not specified"}
-                            </p>
-                            {onEditDay && (
-                              <button
-                                type="button"
-                                onClick={() => onEditDay(day)}
-                                title="Edit day content & links"
-                                className="rounded p-1 text-on-surface-variant hover:text-primary hover:bg-surface-low"
-                              >
-                                <Icon name="edit" className="text-xs" />
-                              </button>
-                            )}
-                          </div>
+                      <td className={`${cellPad} align-top border-r border-outline-variant/60`}>
+                        {isOpen ? (
+                          <div className="space-y-1.5">
+                            <div className="flex items-start justify-between gap-1">
+                              <p className="font-bold text-on-surface leading-snug">{day.theme || "Topic not specified"}</p>
+                              {onEditDay && (
+                                <button
+                                  type="button"
+                                  onClick={() => onEditDay(day)}
+                                  title="Edit day content & links"
+                                  className="rounded p-1 text-on-surface-variant hover:text-primary hover:bg-surface-low"
+                                >
+                                  <Icon name="edit" className="text-xs" />
+                                </button>
+                              )}
+                            </div>
 
-                          {day.caption && (
-                            <p className="line-clamp-2 text-[11px] text-on-surface-variant">
-                              {day.caption}
-                            </p>
-                          )}
+                            {day.caption && <p className="line-clamp-2 text-[11px] text-on-surface-variant">{day.caption}</p>}
 
-                          {/* Quick clickable links shared by Admin */}
-                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                            {day.source_link && (
-                              <a
-                                href={day.source_link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 hover:underline dark:bg-blue-950 dark:text-blue-300"
-                                title="Open Google Docs Brief"
-                              >
-                                <Icon name="description" className="text-xs" /> Docs Brief ↗
-                              </a>
-                            )}
-                            {day.research_note && day.research_note.startsWith("http") && (
-                              <a
-                                href={day.research_note}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 hover:underline dark:bg-emerald-950 dark:text-emerald-300"
-                                title="Open ChatGPT Script / Chat"
-                              >
-                                <Icon name="smart_toy" className="text-xs" /> ChatGPT ↗
-                              </a>
-                            )}
-                            {day.image_headline && day.image_headline.startsWith("http") && (
-                              <a
-                                href={day.image_headline}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 hover:underline dark:bg-amber-950 dark:text-amber-300"
-                                title="Open Drive Assets"
-                              >
-                                <Icon name="folder_open" className="text-xs" /> Assets ↗
-                              </a>
-                            )}
-                          </div>
+                            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                              {day.source_link && (
+                                <a
+                                  href={day.source_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 hover:underline dark:bg-blue-950 dark:text-blue-300"
+                                  title="Open Google Docs Brief"
+                                >
+                                  <Icon name="description" className="text-xs" /> Docs Brief ↗
+                                </a>
+                              )}
+                              {day.research_note && day.research_note.startsWith("http") && (
+                                <a
+                                  href={day.research_note}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 hover:underline dark:bg-emerald-950 dark:text-emerald-300"
+                                  title="Open ChatGPT Script / Chat"
+                                >
+                                  <Icon name="smart_toy" className="text-xs" /> ChatGPT ↗
+                                </a>
+                              )}
+                              {day.image_headline && day.image_headline.startsWith("http") && (
+                                <a
+                                  href={day.image_headline}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 hover:underline dark:bg-amber-950 dark:text-amber-300"
+                                  title="Open Drive Assets"
+                                >
+                                  <Icon name="folder_open" className="text-xs" /> Assets ↗
+                                </a>
+                              )}
+                            </div>
 
-                          <div>
                             <button
                               type="button"
                               onClick={() => setActiveDayDetail(day)}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline pt-0.5"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
                             >
                               <Icon name="visibility" className="text-xs" /> View Full Brief & Details
                             </button>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleRow(day.id)}
+                              className="min-w-0 flex-1 truncate text-left font-bold text-on-surface hover:text-primary"
+                              title={day.theme || "Topic not specified"}
+                            >
+                              {day.theme || "Topic not specified"}
+                            </button>
+                            {day.source_link && (
+                              <a href={day.source_link} target="_blank" rel="noopener noreferrer" title="Google Docs Brief" className="shrink-0 rounded p-0.5 text-blue-600 hover:bg-blue-50">
+                                <Icon name="description" className="text-[13px]" />
+                              </a>
+                            )}
+                            {day.research_note && day.research_note.startsWith("http") && (
+                              <a href={day.research_note} target="_blank" rel="noopener noreferrer" title="ChatGPT Script / Chat" className="shrink-0 rounded p-0.5 text-emerald-600 hover:bg-emerald-50">
+                                <Icon name="smart_toy" className="text-[13px]" />
+                              </a>
+                            )}
+                            <button type="button" onClick={() => setActiveDayDetail(day)} title="View full brief" className="shrink-0 rounded p-0.5 text-on-surface-variant hover:text-primary hover:bg-surface-low">
+                              <Icon name="visibility" className="text-[13px]" />
+                            </button>
+                            {onEditDay && (
+                              <button type="button" onClick={() => onEditDay(day)} title="Edit day content & links" className="shrink-0 rounded p-0.5 text-on-surface-variant hover:text-primary hover:bg-surface-low">
+                                <Icon name="edit" className="text-[13px]" />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       {/* Allotted Student Columns */}
@@ -700,19 +693,61 @@ export function SheetTrackerPanel({
                         return (
                           <td
                             key={member.student_id}
-                            className={`p-3 align-top border-r border-outline-variant/60 transition-colors ${
+                            className={`${cellPad} align-top border-r border-outline-variant/60 transition-colors ${
                               isWinner ? "bg-amber-50/70 dark:bg-amber-950/20" : ""
                             }`}
                           >
-                            {sub ? (
-                              <div className="space-y-1.5 min-w-[170px]">
-                                {/* Submission badge & delete */}
+                            {sub && !isOpen ? (
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className={`inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                    isWinner ? "bg-amber-500 text-white" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                  }`}
+                                  title={sub.note ? `“${sub.note}”` : isWinner ? "Winner" : "Submitted"}
+                                >
+                                  {isWinner ? "🏆" : "✅"}
+                                </span>
+                                {subLinks.driveUrl && (
+                                  <a href={subLinks.driveUrl} target="_blank" rel="noopener noreferrer" title="Google Drive Video" className="rounded p-0.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950">
+                                    <Icon name="folder_shared" className="text-[14px]" />
+                                  </a>
+                                )}
+                                {subLinks.docUrl && (
+                                  <a href={subLinks.docUrl} target="_blank" rel="noopener noreferrer" title="Google Docs Brief" className="rounded p-0.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950">
+                                    <Icon name="description" className="text-[14px]" />
+                                  </a>
+                                )}
+                                {subLinks.postUrl && (
+                                  <a href={subLinks.postUrl} target="_blank" rel="noopener noreferrer" title="Live Post" className="rounded p-0.5 text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950">
+                                    <Icon name="public" className="text-[14px]" />
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busySubId === sub.id}
+                                  onClick={() => handleToggleWinner(sub, day)}
+                                  title={isWinner ? "Selected winner (click to unmark)" : "Pick as winner"}
+                                  className={`ml-auto rounded p-0.5 transition-colors ${
+                                    isWinner ? "text-amber-500 hover:bg-amber-100" : "text-on-surface-variant/60 hover:text-amber-500 hover:bg-amber-50"
+                                  }`}
+                                >
+                                  <Icon name="star" className="text-[14px]" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSubmission(sub.id)}
+                                  title="Delete this submission"
+                                  className="rounded p-0.5 text-on-surface-variant/60 hover:text-red-600"
+                                >
+                                  <Icon name="delete" className="text-[13px]" />
+                                </button>
+                              </div>
+                            ) : sub ? (
+                              <div className="space-y-1.5 min-w-[150px]">
                                 <div className="flex items-center justify-between gap-1">
                                   <span
                                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                      isWinner
-                                        ? "bg-amber-500 text-white"
-                                        : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                      isWinner ? "bg-amber-500 text-white" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                                     }`}
                                   >
                                     {isWinner ? "🏆 Winner ⭐" : "✅ Submitted"}
@@ -727,7 +762,6 @@ export function SheetTrackerPanel({
                                   </button>
                                 </div>
 
-                                {/* Multi-links: Drive, Docs, Post */}
                                 <div className="flex flex-col gap-1">
                                   {subLinks.driveUrl && (
                                     <a
@@ -742,7 +776,6 @@ export function SheetTrackerPanel({
                                       <Icon name="open_in_new" className="text-[10px] shrink-0 ml-auto opacity-70" />
                                     </a>
                                   )}
-
                                   {subLinks.docUrl && (
                                     <a
                                       href={subLinks.docUrl}
@@ -756,7 +789,6 @@ export function SheetTrackerPanel({
                                       <Icon name="open_in_new" className="text-[10px] shrink-0 ml-auto opacity-70" />
                                     </a>
                                   )}
-
                                   {subLinks.postUrl && (
                                     <a
                                       href={subLinks.postUrl}
@@ -773,75 +805,82 @@ export function SheetTrackerPanel({
                                 </div>
 
                                 {sub.note && (
-                                  <p className="line-clamp-2 text-[10px] text-on-surface-variant italic">
-                                    &ldquo;{sub.note}&rdquo;
-                                  </p>
+                                  <p className="line-clamp-2 text-[10px] text-on-surface-variant italic">&ldquo;{sub.note}&rdquo;</p>
                                 )}
 
-                                {/* Admin Rank/Winner Toggle */}
-                                <div className="pt-1">
-                                  <button
-                                    type="button"
-                                    disabled={busySubId === sub.id}
-                                    onClick={() => handleToggleWinner(sub, day)}
-                                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-black transition-colors ${
-                                      isWinner
-                                        ? "border border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-900 dark:text-amber-100"
-                                        : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:border-amber-400 hover:text-amber-600"
-                                    }`}
-                                  >
-                                    <Icon name="star" className="text-xs text-amber-500" />
-                                    {isWinner ? "Selected Winner" : "Pick as Winner ⭐"}
-                                  </button>
-                                </div>
+                                <button
+                                  type="button"
+                                  disabled={busySubId === sub.id}
+                                  onClick={() => handleToggleWinner(sub, day)}
+                                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-black transition-colors ${
+                                    isWinner
+                                      ? "border border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-900 dark:text-amber-100"
+                                      : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:border-amber-400 hover:text-amber-600"
+                                  }`}
+                                >
+                                  <Icon name="star" className="text-xs text-amber-500" />
+                                  {isWinner ? "Selected Winner" : "Pick as Winner ⭐"}
+                                </button>
                               </div>
+                            ) : isPast ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
+                                ❌ Missed
+                              </span>
                             ) : (
-                              <div className="py-2">
-                                {isPast ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
-                                    ❌ Missed
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
-                                    ⏳ Pending
-                                  </span>
-                                )}
-                              </div>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-1.5 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                                ⏳ Pending
+                              </span>
                             )}
                           </td>
                         );
                       })}
 
                       {/* Winner Column */}
-                      <td className="p-3 align-top border-r border-outline-variant/60">
+                      <td className={`${cellPad} align-top border-r border-outline-variant/60`}>
                         {winningSub ? (
-                          <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2 dark:border-amber-900/60 dark:bg-amber-950/30">
-                            <p className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 flex items-center gap-1">
-                              <Icon name="emoji_events" className="text-xs" /> Best Pick
-                            </p>
-                            <p className="mt-0.5 font-bold text-xs text-on-surface truncate">
-                              {winningSub.student?.full_name || "Assigned Student"}
-                            </p>
-                            {(winningSub.video_url || winningSub.post_url) && (
-                              <a
-                                href={winningSub.post_url || winningSub.video_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:underline"
-                              >
-                                View Final Content ↗
-                              </a>
-                            )}
-                          </div>
+                          isOpen ? (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2 dark:border-amber-900/60 dark:bg-amber-950/30">
+                              <p className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                                <Icon name="emoji_events" className="text-xs" /> Best Pick
+                              </p>
+                              <p className="mt-0.5 font-bold text-xs text-on-surface truncate">
+                                {winningSub.student?.full_name || "Assigned Student"}
+                              </p>
+                              {(winningSub.video_url || winningSub.post_url) && (
+                                <a
+                                  href={winningSub.post_url || winningSub.video_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:underline"
+                                >
+                                  View Final Content ↗
+                                </a>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="inline-flex max-w-[160px] items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                              <Icon name="emoji_events" className="text-[13px] shrink-0" />
+                              {winningSub.post_url || winningSub.video_url ? (
+                                <a
+                                  href={winningSub.post_url || winningSub.video_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="truncate hover:underline"
+                                >
+                                  {winningSub.student?.full_name || "Assigned Student"}
+                                </a>
+                              ) : (
+                                <span className="truncate">{winningSub.student?.full_name || "Assigned Student"}</span>
+                              )}
+                            </span>
+                          )
                         ) : (
-                          <span className="text-[11px] text-on-surface-variant/70 italic">
-                            No winner chosen yet
-                          </span>
+                          <span className="text-[10px] text-on-surface-variant/70 italic">No winner yet</span>
                         )}
                       </td>
 
                       {/* Live Published Facebook Post Column */}
-                      <td className="p-3 align-top">
+                      <td className={`${cellPad} align-top`}>
                         {editingPublishDayId === day.id ? (
                           <div className="space-y-1.5">
                             <input
@@ -870,27 +909,26 @@ export function SheetTrackerPanel({
                             </div>
                           </div>
                         ) : day.published_url ? (
-                          <div className="space-y-1">
+                          <div className="flex items-center gap-1.5">
                             <a
                               href={day.published_url}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 font-bold text-primary hover:underline text-[11px]"
                             >
-                              <Icon name="link" className="text-xs" /> Live Post Link ↗
+                              <Icon name="link" className="text-xs" /> Live Post ↗
                             </a>
-                            <div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingPublishDayId(day.id);
-                                  setPublishedUrlInput(day.published_url || "");
-                                }}
-                                className="text-[10px] text-on-surface-variant hover:text-primary underline"
-                              >
-                                Edit link
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPublishDayId(day.id);
+                                setPublishedUrlInput(day.published_url || "");
+                              }}
+                              title="Edit link"
+                              className="rounded p-0.5 text-on-surface-variant hover:text-primary"
+                            >
+                              <Icon name="edit" className="text-[12px]" />
+                            </button>
                           </div>
                         ) : (
                           <button

@@ -91,7 +91,7 @@ export function CampaignBoard({
   const [publishing, setPublishing] = useState(false);
   const [setupMissing, setSetupMissing] = useState(false);
   const [isEditingCampaign, setIsEditingCampaign] = useState(false);
-  const [isHeaderOverviewCollapsed, setIsHeaderOverviewCollapsed] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!campaign) setLoading(true);
@@ -317,7 +317,7 @@ export function CampaignBoard({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {refreshing && (
         <div className="h-1 w-full overflow-hidden rounded-full bg-primary/10">
           <div className="h-full bg-primary animate-pulse w-2/3 rounded-full" />
@@ -336,231 +336,184 @@ export function CampaignBoard({
         </div>
       )}
 
-      <div className="rounded-2xl border border-outline-variant bg-surface-lowest p-3.5 sm:p-4.5 shadow-2xs">
-        <button onClick={onBack} className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-on-surface-variant hover:text-primary transition">
-          <Icon name="arrow_back" className="text-[15px]" /> All campaigns
-        </button>
+      {/* Single compact menu bar: campaign info + stats + share + tabs + actions */}
+      <div className="sticky top-0 z-30 rounded-xl border border-outline-variant bg-surface-lowest/95 backdrop-blur px-2 py-1.5 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <button
+            onClick={onBack}
+            title="All campaigns"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/50 transition"
+          >
+            <Icon name="arrow_back" className="text-[16px]" />
+          </button>
 
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-black leading-tight text-on-surface">{campaign.client_name}</h2>
-            <p className="mt-0.5 text-xs text-on-surface-variant flex items-center gap-1.5 flex-wrap">
-              <span>{campaign.campaign_name || "Social media campaign"} · {formatDate(campaign.period_start)} –</span>
-              {campaign.period_end ? (
-                <span>{formatDate(campaign.period_end)}</span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.2 text-[10px] font-black text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  Ongoing
-                </span>
-              )}
+          <div className="min-w-0 max-w-[260px]">
+            <p className="truncate text-sm font-black leading-tight text-on-surface" title={campaign.client_name}>
+              {campaign.client_name}
             </p>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
-              <span>
-                Teacher: <strong className="text-on-surface font-bold">{campaign.teacher?.full_name || "Not assigned"}</strong>
-              </span>
-              {role === "admin" && (
-                <select
-                  value={campaign.teacher_id || ""}
-                  onChange={(event) => void saveTeacher(event.target.value)}
-                  className="rounded-lg border border-outline-variant bg-surface-lowest px-2 py-0.5 text-xs font-bold text-on-surface outline-none focus:border-primary"
-                >
-                  <option value="">— assign teacher —</option>
-                  {teachers.map((teacher) => (
-                    <option key={teacher.id} value={teacher.id}>
-                      {teacher.full_name || teacher.email}
-                    </option>
-                  ))}
-                </select>
-              )}
+            <p className="truncate text-[10px] text-on-surface-variant">
+              {formatDate(campaign.period_start)} – {campaign.period_end ? formatDate(campaign.period_end) : "Ongoing"} ·{" "}
+              <span className="uppercase font-bold">{campaign.status}</span>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full border border-outline-variant px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">
-              {campaign.status}
+
+          {role === "admin" ? (
+            <select
+              value={campaign.teacher_id || ""}
+              onChange={(event) => void saveTeacher(event.target.value)}
+              title="Assigned teacher"
+              className="h-7 max-w-[150px] rounded-lg border border-outline-variant bg-surface-lowest px-1.5 text-[11px] font-bold text-on-surface outline-none focus:border-primary"
+            >
+              <option value="">— assign teacher —</option>
+              {teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.full_name || teacher.email}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-[11px] text-on-surface-variant">
+              Teacher: <strong className="text-on-surface">{campaign.teacher?.full_name || "Not assigned"}</strong>
             </span>
-            {role === "admin" && (
-              <button
-                type="button"
-                onClick={() => setIsEditingCampaign(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary/20 shadow-2xs transition"
-                title="Edit campaign name and details"
-              >
-                <Icon name="edit" className="text-[14px]" /> Edit Campaign
-              </button>
-            )}
-            <a
-              href={campaign.drive_folder_url || "https://drive.google.com/drive/folders/1uufJf0w7v5_4JGfqmMKuCZmyuqckC-tP"}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary/10 shadow-2xs transition"
-            >
-              <Icon name="folder_open" className="text-[14px]" /> Synced Drive
-            </a>
+          )}
 
-            {/* Overview / Compact toggle button */}
-            <button
-              type="button"
-              onClick={() => setIsHeaderOverviewCollapsed(!isHeaderOverviewCollapsed)}
-              title={isHeaderOverviewCollapsed ? "Show Campaign Stats & Share Box" : "Compact Header (More Space For Sheet)"}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition shadow-2xs ${
-                isHeaderOverviewCollapsed
-                  ? "bg-primary text-on-primary border-primary"
-                  : "border-outline-variant bg-surface-lowest text-on-surface hover:text-primary hover:border-primary/50"
-              }`}
-            >
-              <Icon name={isHeaderOverviewCollapsed ? "expand_more" : "expand_less"} className="text-[14px]" />
-              <span>{isHeaderOverviewCollapsed ? "Show Overview" : "Compact"}</span>
-            </button>
+          <span className="hidden h-5 w-px bg-outline-variant/60 md:block" />
 
-            {role === "admin" && (
-              <button
-                onClick={async () => {
-                  if (!confirm(`Delete the campaign for ${campaign.client_name}? This removes all ${days.length} planned days and cannot be undone.`)) return;
-                  const res = await deleteCampaign(campaignId);
-                  if (!res.success) {
-                    setToast({ type: "error", message: res.error || "Could not delete this campaign." });
-                    return;
-                  }
-                  onBack();
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 shadow-2xs transition"
-              >
-                <Icon name="delete" className="text-[14px]" /> Delete
-              </button>
+          {/* Stat chips */}
+          <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold">
+            <span className="rounded-md border border-outline-variant/60 bg-surface-low px-1.5 py-0.5 text-on-surface" title="Days planned (shared)">
+              📅 {stats.total} ({stats.shared} shared)
+            </span>
+            <span className="rounded-md border border-outline-variant/60 bg-surface-low px-1.5 py-0.5 text-primary" title="Videos submitted">
+              🎬 {submissions.length}
+            </span>
+            <span className="rounded-md border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" title="Days done">
+              ✅ {stats.done} ({stats.percent}%)
+            </span>
+            {stats.missed > 0 && (
+              <span className="rounded-md border border-red-200 bg-red-50 px-1.5 py-0.5 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300" title="Days missed">
+                ❌ {stats.missed}
+              </span>
             )}
           </div>
-        </div>
 
-        {/* Compact stats strip when overview is collapsed */}
-        {isHeaderOverviewCollapsed && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/40 pt-2 animate-in fade-in duration-150">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              <span className="rounded-md bg-surface-low border border-outline-variant/60 px-2 py-0.5 text-on-surface">
-                📅 {stats.total} days planned ({stats.shared} shared)
-              </span>
-              <span className="rounded-md bg-surface-low border border-outline-variant/60 px-2 py-0.5 text-primary">
-                🎬 {submissions.length} videos
-              </span>
-              <span className="rounded-md bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 px-2 py-0.5">
-                ✅ {stats.done} done ({stats.percent}%)
-              </span>
-              {stats.missed > 0 && (
-                <span className="rounded-md bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900 px-2 py-0.5">
-                  ❌ {stats.missed} missed
-                </span>
-              )}
-              {pendingSubmissionsCount > 0 && (
-                <span className="rounded-md bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 px-2 py-0.5">
-                  🔔 {pendingSubmissionsCount} pending review
-                </span>
-              )}
-            </div>
+          <span className="hidden h-5 w-px bg-outline-variant/60 md:block" />
 
-            <div className="flex items-center gap-1.5">
+          {/* Tabs */}
+          <div className="hide-scrollbar flex items-center gap-1 overflow-x-auto">
+            {[
+              { id: "sheet" as const, label: "Sheet", icon: "table_chart" },
+              { id: "plan" as const, label: "Day plan", icon: "calendar_month" },
+              {
+                id: "review" as const,
+                label: "Review",
+                icon: "movie",
+                count: submissions.length,
+                badge: pendingSubmissionsCount > 0 ? `${pendingSubmissionsCount} new` : undefined,
+              },
+              { id: "team" as const, label: "Team", icon: "group", count: members.length },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setTab(item.id)}
+                className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition-colors ${
+                  tab === item.id ? "bg-primary text-on-primary shadow-xs" : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                <Icon name={item.icon} className="text-[15px]" />
+                <span>{item.label}</span>
+                {item.badge ? (
+                  <span className="rounded-full bg-amber-500 px-1.5 text-[9px] font-black text-white">{item.badge}</span>
+                ) : item.count !== undefined && item.count > 0 ? (
+                  <span className={`rounded-full px-1.5 text-[9px] font-black ${tab === item.id ? "bg-white/20 text-white" : "bg-surface-container text-on-surface"}`}>
+                    {item.count}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+
+          <div className="ml-auto flex items-center gap-1">
+            {/* Share next N days */}
+            <div className="flex items-center overflow-hidden rounded-lg border border-primary/40" title="Students only see the days you publish. Share the next N days.">
               <input
                 type="number"
                 min={1}
                 max={60}
                 value={publishCount}
                 onChange={(event) => setPublishCount(event.target.value)}
-                className="w-14 rounded-lg border border-outline-variant bg-surface-lowest px-1.5 py-0.5 text-xs text-on-surface outline-none focus:border-primary"
+                className="h-7 w-11 bg-surface-lowest px-1.5 text-[11px] text-on-surface outline-none"
               />
               <button
                 onClick={() => void publishDays()}
                 disabled={publishing}
-                className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-0.5 text-xs font-bold text-on-primary hover:bg-primary-container disabled:opacity-50 shadow-2xs"
+                className="inline-flex h-7 items-center gap-1 bg-primary px-2 text-[11px] font-bold text-on-primary hover:bg-primary-container disabled:opacity-50"
               >
-                <Icon name={publishing ? "sync" : "visibility"} className={`text-xs ${publishing ? "animate-spin" : ""}`} />
+                <Icon name={publishing ? "sync" : "visibility"} className={`text-[14px] ${publishing ? "animate-spin" : ""}`} />
                 <span>{publishing ? "Sharing…" : "Share next"}</span>
               </button>
             </div>
-          </div>
-        )}
 
-        {!isHeaderOverviewCollapsed && (
-          <>
-            {/* High-density metrics row */}
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-              <Metric label="Days planned" value={String(stats.total)} />
-              <Metric label="Shared" value={String(stats.shared)} tone="text-primary" />
-              <Metric
-                label="Videos submitted"
-                value={String(submissions.length)}
-                tone={pendingSubmissionsCount > 0 ? "text-amber-600" : "text-primary"}
-                hint={pendingSubmissionsCount > 0 ? `${pendingSubmissionsCount} pending review` : undefined}
-              />
-              <Metric label="Done" value={String(stats.done)} tone="text-emerald-700" />
-              <Metric label="Missed" value={String(stats.missed)} tone="text-red-600" />
-              <Metric label="Completion" value={`${stats.percent}%`} />
-            </div>
+            <a
+              href={campaign.drive_folder_url || "https://drive.google.com/drive/folders/1uufJf0w7v5_4JGfqmMKuCZmyuqckC-tP"}
+              target="_blank"
+              rel="noreferrer"
+              title="Synced Drive folder"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 transition"
+            >
+              <Icon name="folder_open" className="text-[15px]" />
+            </a>
 
-            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-container">
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${stats.percent}%` }} />
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant/60 bg-surface-low px-3 py-2">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-on-surface">Share the plan with students</p>
-                <p className="text-[11px] text-on-surface-variant">
-                  Students only see the days you publish. Write and review first, share when ready.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  max={60}
-                  value={publishCount}
-                  onChange={(event) => setPublishCount(event.target.value)}
-                  className="w-16 rounded-lg border border-outline-variant bg-surface-lowest px-2 py-1 text-xs text-on-surface outline-none focus:border-primary"
-                />
+            {role === "admin" && (
+              <div className="relative">
                 <button
-                  onClick={() => void publishDays()}
-                  disabled={publishing}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-on-primary hover:bg-primary-container disabled:opacity-50 shadow-2xs"
+                  type="button"
+                  onClick={() => setMoreMenuOpen((open) => !open)}
+                  title="More actions"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/50 transition"
                 >
-                  <Icon name={publishing ? "sync" : "visibility"} className={`text-[15px] ${publishing ? "animate-spin" : ""}`} />
-                  {publishing ? "Sharing…" : "Share next days"}
+                  <Icon name="more_vert" className="text-[16px]" />
                 </button>
+                {moreMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setMoreMenuOpen(false)} />
+                    <div className="absolute right-0 top-8 z-50 w-44 overflow-hidden rounded-xl border border-outline-variant bg-surface-lowest py-1 shadow-lg">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setIsEditingCampaign(true);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-bold text-on-surface hover:bg-surface-low"
+                      >
+                        <Icon name="edit" className="text-[15px] text-primary" /> Edit Campaign
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setMoreMenuOpen(false);
+                          if (!confirm(`Delete the campaign for ${campaign.client_name}? This removes all ${days.length} planned days and cannot be undone.`)) return;
+                          const res = await deleteCampaign(campaignId);
+                          if (!res.success) {
+                            setToast({ type: "error", message: res.error || "Could not delete this campaign." });
+                            return;
+                          }
+                          onBack();
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                      >
+                        <Icon name="delete" className="text-[15px]" /> Delete Campaign
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="hide-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5">
-        {[
-          { id: "sheet" as const, label: "Sheet Tracker 📊", icon: "table_chart" },
-          { id: "plan" as const, label: "Day plan", icon: "calendar_month" },
-          {
-            id: "review" as const,
-            label: "Review Videos",
-            icon: "movie",
-            count: submissions.length,
-            badge: pendingSubmissionsCount > 0 ? `${pendingSubmissionsCount} new` : undefined,
-          },
-          { id: "team" as const, label: "Team & Students", icon: "group", count: members.length },
-        ].map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setTab(item.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-              tab === item.id ? "bg-primary text-on-primary shadow-xs" : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:text-primary"
-            }`}
-          >
-            <Icon name={item.icon} className="text-[16px]" />
-            <span>{item.label}</span>
-            {item.badge ? (
-              <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-[9px] font-black text-white animate-pulse">
-                {item.badge}
-              </span>
-            ) : item.count !== undefined && item.count > 0 ? (
-              <span className={`rounded-full px-1.5 py-0.2 text-[9px] font-black ${tab === item.id ? "bg-white/20 text-white" : "bg-surface-container text-on-surface"}`}>
-                {item.count}
-              </span>
-            ) : null}
-          </button>
-        ))}
+            )}
+          </div>
+        </div>
+        <div className="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-surface-container">
+          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${stats.percent}%` }} />
+        </div>
       </div>
 
       {tab === "sheet" && campaign && (
@@ -913,16 +866,6 @@ export function CampaignBoard({
           onError={(message) => setToast({ type: "error", message })}
         />
       )}
-    </div>
-  );
-}
-
-function Metric({ label, value, tone, hint }: { label: string; value: string; tone?: string; hint?: string }) {
-  return (
-    <div className="rounded-xl border border-outline-variant/60 bg-surface-low p-2 sm:p-2.5 shadow-2xs">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-on-surface-variant truncate">{label}</p>
-      <p className={`mt-0.5 text-base sm:text-lg font-black ${tone ?? "text-on-surface"}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-400 truncate">{hint}</p>}
     </div>
   );
 }
