@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { Toast, type ToastState } from "@/components/toast";
 import {
@@ -93,11 +93,17 @@ export function CampaignBoard({
   const [isEditingCampaign, setIsEditingCampaign] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
+  // Tracks whether the campaign is already on screen without making `load`
+  // depend on `campaign` — that dependency re-created `load` after every fetch,
+  // which re-ran the effect below and refetched (and flickered) in a loop.
+  const hasCampaignRef = useRef(Boolean(initialCampaign));
+
   const load = useCallback(async () => {
-    if (!campaign) setLoading(true);
+    if (!hasCampaignRef.current) setLoading(true);
     else setRefreshing(true);
     const res = await fetchCampaignDetail(campaignId);
     if (res.success) {
+      hasCampaignRef.current = true;
       setCampaign(res.campaign as Row);
       setDays(res.days as Row[]);
       setMembers(res.members as Row[]);
@@ -108,7 +114,7 @@ export function CampaignBoard({
     }
     setLoading(false);
     setRefreshing(false);
-  }, [campaignId, campaign]);
+  }, [campaignId]);
 
   useEffect(() => {
     void load();
@@ -317,9 +323,10 @@ export function CampaignBoard({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="relative space-y-2">
+      {/* Overlay, not in the flow, so a background refresh never shifts the rows */}
       {refreshing && (
-        <div className="h-1 w-full overflow-hidden rounded-full bg-primary/10">
+        <div className="pointer-events-none absolute inset-x-0 -top-1.5 z-40 h-0.5 overflow-hidden rounded-full bg-primary/10">
           <div className="h-full bg-primary animate-pulse w-2/3 rounded-full" />
         </div>
       )}

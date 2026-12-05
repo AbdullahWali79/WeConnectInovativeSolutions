@@ -57,6 +57,31 @@ export function SheetTrackerPanel({
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [isExportingAttendancePng, setIsExportingAttendancePng] = useState(false);
   const attendanceCardRef = useRef<HTMLDivElement>(null);
+  const sheetScrollRef = useRef<HTMLDivElement>(null);
+
+  // Mouse wheel scrolls the sheet sideways (students are columns).
+  // If the rows overflow vertically, the wheel scrolls rows as usual and the
+  // header row (student names) or Shift+wheel scrolls sideways instead.
+  useEffect(() => {
+    const el = sheetScrollRef.current;
+    if (!el) return;
+    function onWheel(e: WheelEvent) {
+      if (!el || e.ctrlKey || e.shiftKey) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // trackpad already scrolls sideways
+      const canScrollX = el.scrollWidth > el.clientWidth + 1;
+      if (!canScrollX) return;
+      const canScrollY = el.scrollHeight > el.clientHeight + 1;
+      const overHeader = (e.target as HTMLElement | null)?.closest?.("thead");
+      if (canScrollY && !overHeader) return;
+      const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0;
+      if (atStart || atEnd) return; // let the page scroll once the sheet hits an edge
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   async function handleExportAttendancePng() {
     setIsExportingAttendancePng(true);
@@ -493,6 +518,7 @@ export function SheetTrackerPanel({
       {/* 2. Google Sheet Interactive Grid — fills the viewport, header stays visible */}
       <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-lowest shadow-sm">
         <div
+          ref={sheetScrollRef}
           className="overflow-auto"
           style={{ maxHeight: isMaximized ? "calc(100vh - 90px)" : "calc(100vh - 130px)" }}
         >
