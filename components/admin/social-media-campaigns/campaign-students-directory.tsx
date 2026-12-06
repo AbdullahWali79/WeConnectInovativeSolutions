@@ -10,7 +10,13 @@ import {
   adminDeleteCampaignStudent,
   adminAssignStudentToCampaign,
   removeCampaignMember,
+  setCampaignStudentActive,
 } from "@/app/admin/social-media-campaigns/actions";
+
+/** Inactive = deactivated by an admin or by the 7-day inactivity rule (status "rejected"). */
+function isStudentInactive(s: { status?: string | null; admin_status?: string | null }) {
+  return s.status === "rejected" || s.status === "inactive" || s.admin_status === "inactive";
+}
 
 function formatDate(value?: string | null) {
   if (!value) return "—";
@@ -102,10 +108,10 @@ export function CampaignStudentsDirectory({
 
       // 3. Status filter
       if (selectedStatus !== "all") {
-        if (selectedStatus === "approved" && s.status !== "approved" && s.admin_status !== "approved") {
+        if (selectedStatus === "approved" && isStudentInactive(s)) {
           return false;
         }
-        if (selectedStatus === "inactive" && s.status !== "inactive") {
+        if (selectedStatus === "inactive" && !isStudentInactive(s)) {
           return false;
         }
       }
@@ -216,7 +222,7 @@ export function CampaignStudentsDirectory({
       fullName: student.full_name || "",
       email: student.email || "",
       phone: student.phone || "",
-      status: student.status || "approved",
+      status: isStudentInactive(student) ? "inactive" : "approved",
       newPassword: "",
       showPassword: false,
     });
@@ -239,7 +245,8 @@ export function CampaignStudentsDirectory({
       fullName: editForm.fullName.trim(),
       email: editForm.email.trim(),
       phone: editForm.phone.trim(),
-      status: editForm.status,
+      // Only send the status when it changed, so saving a profile edit keeps lifecycle values.
+      status: editForm.status !== (isStudentInactive(editingStudent) ? "inactive" : "approved") ? editForm.status : undefined,
       newPassword: editForm.newPassword.trim() || undefined,
     });
     setIsActionBusy(false);
@@ -251,6 +258,25 @@ export function CampaignStudentsDirectory({
 
     setToast({ type: "success", message: "Student account updated successfully!" });
     setEditingStudent(null);
+    void onReload();
+  }
+
+  // Re-activate / deactivate right from this page (e.g. after 7-day auto-deactivation)
+  const [togglingStudentId, setTogglingStudentId] = useState<string | null>(null);
+  async function handleToggleActive(student: CampaignStudentRow) {
+    const activate = isStudentInactive(student);
+    if (!activate && !confirm(`Deactivate ${student.full_name}? They will not be able to log in until re-activated.`)) return;
+    setTogglingStudentId(student.id);
+    const res = await setCampaignStudentActive(student.id, activate);
+    setTogglingStudentId(null);
+    if (!res.success) {
+      setToast({ type: "error", message: res.error || "Could not change status." });
+      return;
+    }
+    setToast({
+      type: "success",
+      message: activate ? `${student.full_name} is active again and can log in.` : `${student.full_name} has been deactivated.`,
+    });
     void onReload();
   }
 
@@ -638,16 +664,30 @@ export function CampaignStudentsDirectory({
 
                       {/* Column 6: Status */}
                       <td className="px-3 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            s.status === "inactive"
-                              ? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
-                              : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                        <button
+                          type="button"
+                          disabled={togglingStudentId === s.id}
+                          onClick={() => void handleToggleActive(s)}
+                          title={isStudentInactive(s) ? "Click to re-activate this student's login" : "Click to deactivate this student"}
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-60 ${
+                            isStudentInactive(s)
+                              ? "bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-950 dark:text-red-300"
+                              : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950 dark:text-emerald-300"
                           }`}
                         >
-                          <span className={`h-1.5 w-1.5 rounded-full ${s.status === "inactive" ? "bg-zinc-400" : "bg-emerald-600"}`} />
-                          {s.status === "inactive" ? "Inactive" : "Approved"}
-                        </span>
+                          <span className={`h-1.5 w-1.5 rounded-full ${isStudentInactive(s) ? "bg-red-500" : "bg-emerald-600"}`} />
+                          {togglingStudentId === s.id ? "Saving…" : isStudentInactive(s) ? "Inactive" : "Approved"}
+                        </button>
+                        {isStudentInactive(s) && (
+                          <button
+                            type="button"
+                            disabled={togglingStudentId === s.id}
+                            onClick={() => void handleToggleActive(s)}
+                            className="ml-1 inline-flex items-center gap-0.5 rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700 transition disabled:opacity-60"
+                          >
+                            <Icon name="person_check" className="text-xs" /> Activate
+                          </button>
+                        )}
                       </td>
 
                       {/* Column 7: Actions */}

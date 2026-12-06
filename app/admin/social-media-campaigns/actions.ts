@@ -1601,7 +1601,9 @@ export async function adminUpdateCampaignStudent(
       phone: phone || null,
     };
     if (status) {
-      profileUpdate.status = status === "inactive" ? "inactive" : "approved";
+      // profiles.status only allows pending/approved/rejected; an inactive student
+      // is stored the same way the 7-day auto-deactivation stores it.
+      profileUpdate.status = status === "inactive" ? "rejected" : "approved";
       profileUpdate.admin_status = status === "inactive" ? "inactive" : "approved";
     }
 
@@ -1616,6 +1618,57 @@ export async function adminUpdateCampaignStudent(
     return { success: true as const };
   } catch (error: any) {
     return { success: false as const, error: error?.message ?? "Could not update student account." };
+  }
+}
+
+/**
+ * Re-activates (or deactivates) a campaign student's login straight from the
+ * campaign students page, e.g. after the 7-day inactivity auto-deactivation.
+ * Re-activating sets status back to approved, which also resets the inactivity clock.
+ */
+export async function setCampaignStudentActive(studentId: string, active: boolean) {
+  try {
+    const profile = await requireCampaignAccess("social_campaigns.edit");
+    const supabase = createSupabaseServiceClient();
+
+    if (profile.role !== "admin") {
+      // Teachers may only manage students of campaigns they run.
+      const { data: teacherCampaigns } = await supabase
+        .from("sm_campaigns" as any)
+        .select("id")
+        .eq("teacher_id", profile.id);
+      const campaignIds = (teacherCampaigns || []).map((c: any) => c.id);
+      if (campaignIds.length === 0) {
+        return { success: false as const, error: "This student is not in any of your campaigns." };
+      }
+      const { data: membership } = await supabase
+        .from("sm_campaign_members" as any)
+        .select("id")
+        .eq("student_id", studentId)
+        .in("campaign_id", campaignIds)
+        .limit(1);
+      if (!membership || membership.length === 0) {
+        return { success: false as const, error: "This student is not in any of your campaigns." };
+      }
+    }
+
+    const status = active ? "approved" : "rejected";
+    const adminStatus = active ? "approved" : "inactive";
+    let { error } = await supabase
+      .from("profiles" as any)
+      .update({ status, admin_status: adminStatus })
+      .eq("id", studentId)
+      .eq("role", "student");
+    // Older databases may not have the lifecycle column yet.
+    if (error?.message.toLowerCase().includes("admin_status")) {
+      ({ error } = await supabase.from("profiles" as any).update({ status }).eq("id", studentId).eq("role", "student"));
+    }
+    if (error) return { success: false as const, error: error.message };
+
+    revalidateCampaign();
+    return { success: true as const };
+  } catch (error: any) {
+    return { success: false as const, error: error?.message ?? "Could not change the student's status." };
   }
 }
 
