@@ -84,6 +84,7 @@ export function CampaignBoard({
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [editingDay, setEditingDay] = useState<Row | null>(null);
   const [addingDay, setAddingDay] = useState(false);
+  const [addingWeek, setAddingWeek] = useState(false);
   const [uploadingDays, setUploadingDays] = useState(false);
   const [uploadChoice, setUploadChoice] = useState<{ parsed: any; file: File } | null>(null);
   const [busyDayId, setBusyDayId] = useState<string | null>(null);
@@ -531,6 +532,7 @@ export function CampaignBoard({
           submissions={submissions}
           onReload={load}
           onAddDay={() => setAddingDay(true)}
+          onAddWeek={() => setAddingWeek(true)}
           onEditDay={(day) => setEditingDay(day)}
           setToast={setToast}
         />
@@ -817,6 +819,18 @@ export function CampaignBoard({
           onAdded={async () => {
             await load();
             setToast({ type: "success", message: "New day added to plan" });
+          }}
+        />
+      )}
+
+      {addingWeek && campaign && (
+        <WeekPlanModal
+          campaign={campaign}
+          days={days}
+          onClose={() => setAddingWeek(false)}
+          onAdded={async (count) => {
+            await load();
+            setToast({ type: "success", message: `Weekly plan added: ${count} day slots created` });
           }}
         />
       )}
@@ -1753,6 +1767,225 @@ function DayAddModal({
           >
             <Icon name={saving ? "sync" : "add"} className={`text-[18px] ${saving ? "animate-spin" : ""}`} />
             {saving ? "Adding…" : "Add day"}
+          </button>
+          <button
+            onClick={onClose}
+            className="rounded-lg border border-outline-variant px-5 py-2 text-sm font-bold text-on-surface-variant hover:bg-surface-container"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Turns a Google Drive share link into a direct thumbnail URL so the plan image can be previewed. */
+function previewImageUrl(url: string) {
+  const trimmed = url.trim();
+  const driveId = trimmed.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/)?.[1];
+  if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`;
+  return trimmed;
+}
+
+function addDaysIso(iso: string, offset: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
+/** One plan image → a whole week (7 day slots) that students upload into. */
+function WeekPlanModal({
+  campaign,
+  days,
+  onClose,
+  onAdded,
+}: {
+  campaign: Row;
+  days: Row[];
+  onClose: () => void;
+  onAdded: (count: number) => Promise<void>;
+}) {
+  const maxDay = Math.max(0, ...days.map((d) => Number(d.day_number) || 0));
+  const firstDayNumber = maxDay + 1;
+  const weekNumber = Math.ceil(firstDayNumber / 7);
+  const lastDay = days.reduce<Row | null>((best, d) => (!best || Number(d.day_number) > Number(best.day_number) ? d : best), null);
+
+  const defaultStart = (() => {
+    if (lastDay?.post_date) {
+      const next = addDaysIso(lastDay.post_date, 1);
+      if (next) return next;
+    }
+    if (campaign?.period_start) {
+      const fromStart = addDaysIso(campaign.period_start, firstDayNumber - 1);
+      if (fromStart) return fromStart;
+    }
+    return new Date().toISOString().slice(0, 10);
+  })();
+
+  const [imageUrl, setImageUrl] = useState("");
+  const [startDate, setStartDate] = useState(defaultStart);
+  const [slotCount, setSlotCount] = useState(7);
+  const [weekTitle, setWeekTitle] = useState(`Week ${weekNumber}`);
+  const [topics, setTopics] = useState<string[]>(Array(7).fill(""));
+  const [docUrl, setDocUrl] = useState("");
+  const [note, setNote] = useState("");
+  const [imageFailed, setImageFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const validUrl = /^https?:\/\/\S+$/i.test(imageUrl.trim());
+
+  async function submit() {
+    if (!validUrl) {
+      setError("Paste a valid image URL (starting with http:// or https://).");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    const rows = Array.from({ length: slotCount }, (_, i) => {
+      const dayNumber = firstDayNumber + i;
+      const topic = topics[i]?.trim();
+      return {
+        post_date: addDaysIso(startDate, i) || null,
+        theme: topic || `${weekTitle.trim() || `Week ${weekNumber}`} · Day ${dayNumber}`,
+        image_headline: imageUrl.trim(),
+        source_link: docUrl.trim(),
+        caption: note.trim() || "See the weekly plan image for today's task, then upload your work in this slot.",
+      };
+    });
+    const res = await appendCampaignDays(campaign.id, rows);
+    setSaving(false);
+    if (!res.success) {
+      setError(res.error || "Could not create the weekly plan.");
+      return;
+    }
+    await onAdded(res.addedCount);
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-2 sm:items-center sm:p-4">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest shadow-2xl">
+        <div className="flex items-center justify-between border-b border-outline-variant bg-surface-low p-4">
+          <div>
+            <h3 className="text-base font-bold text-on-surface">
+              Weekly Plan · Days {firstDayNumber}–{firstDayNumber + slotCount - 1}
+            </h3>
+            <p className="text-xs text-on-surface-variant">Paste the week&apos;s plan image URL. A slot is created for every day so students can upload.</p>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1 text-on-surface-variant hover:bg-surface-container">
+            <Icon name="close" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 custom-scrollbar sm:p-6">
+          <div>
+            <label className={LABEL_CLASS}>Weekly Plan Image URL * (Required)</label>
+            <input
+              value={imageUrl}
+              onChange={(e) => {
+                setImageUrl(e.target.value);
+                setImageFailed(false);
+              }}
+              className={FIELD_CLASS}
+              placeholder="https://... (image link or Google Drive share link)"
+              autoFocus
+            />
+            {validUrl && (
+              <div className="mt-2 overflow-hidden rounded-xl border border-outline-variant bg-surface-low">
+                {imageFailed ? (
+                  <p className="p-3 text-xs text-on-surface-variant">
+                    Preview not available (the link may need to be public). Students will still get this link in every slot.
+                  </p>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={previewImageUrl(imageUrl)}
+                    alt="Weekly plan preview"
+                    className="max-h-64 w-full object-contain"
+                    onError={() => setImageFailed(true)}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className={LABEL_CLASS}>Week Title</label>
+              <input value={weekTitle} onChange={(e) => setWeekTitle(e.target.value)} className={FIELD_CLASS} />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Start Date (Day {firstDayNumber})</label>
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={FIELD_CLASS} />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Day Slots</label>
+              <select value={slotCount} onChange={(e) => setSlotCount(Number(e.target.value))} className={FIELD_CLASS}>
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? "day" : "days"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
+            <p className="flex items-center gap-1.5 text-xs font-black text-primary">
+              <Icon name="date_range" className="text-sm" /> Day slots (topic is optional)
+            </p>
+            {Array.from({ length: slotCount }, (_, i) => {
+              const dayNumber = firstDayNumber + i;
+              const date = addDaysIso(startDate, i);
+              return (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="w-28 shrink-0 text-[11px] font-bold text-on-surface">
+                    Day {dayNumber}
+                    <span className="ml-1 font-normal text-on-surface-variant">{date ? formatDate(date) : ""}</span>
+                  </span>
+                  <input
+                    value={topics[i]}
+                    onChange={(e) => setTopics((current) => current.map((t, idx) => (idx === i ? e.target.value : t)))}
+                    className={FIELD_CLASS}
+                    placeholder={`${weekTitle.trim() || `Week ${weekNumber}`} · Day ${dayNumber}`}
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <div>
+            <label className={LABEL_CLASS}>Google Docs Brief Link (Optional, same for the whole week)</label>
+            <input value={docUrl} onChange={(e) => setDocUrl(e.target.value)} className={FIELD_CLASS} placeholder="https://docs.google.com/document/d/..." />
+          </div>
+
+          <div>
+            <label className={LABEL_CLASS}>Note / Instructions for Students (Optional)</label>
+            <textarea
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className={FIELD_CLASS}
+              placeholder="e.g. Follow the plan image for each day and upload before 9 PM."
+            />
+          </div>
+
+          <p className="text-[11px] text-on-surface-variant">All slots are shared with students immediately.</p>
+
+          {error && <p className="rounded-lg bg-red-100 p-2.5 text-xs font-semibold text-red-700">{error}</p>}
+        </div>
+
+        <div className="flex gap-3 border-t border-outline-variant bg-surface-low p-4">
+          <button
+            onClick={() => void submit()}
+            disabled={saving || !validUrl}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-on-primary hover:bg-primary-container disabled:opacity-50"
+          >
+            <Icon name={saving ? "sync" : "date_range"} className={`text-[18px] ${saving ? "animate-spin" : ""}`} />
+            {saving ? "Creating…" : `Create ${slotCount} day slots`}
           </button>
           <button
             onClick={onClose}

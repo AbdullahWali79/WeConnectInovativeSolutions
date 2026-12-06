@@ -32,6 +32,7 @@ export function SheetTrackerPanel({
   submissions,
   onReload,
   onAddDay,
+  onAddWeek,
   onEditDay,
   setToast,
 }: {
@@ -41,6 +42,7 @@ export function SheetTrackerPanel({
   submissions: Row[];
   onReload: () => Promise<void>;
   onAddDay?: () => void;
+  onAddWeek?: () => void;
   onEditDay?: (day: Row) => void;
   setToast: (toast: ToastState) => void;
 }) {
@@ -456,6 +458,17 @@ export function SheetTrackerPanel({
           >
             <Icon name={isMaximized ? "fullscreen_exit" : "fullscreen"} className="text-[16px]" />
           </button>
+
+          {onAddWeek && (
+            <button
+              type="button"
+              onClick={onAddWeek}
+              title="Add a whole week (7 day slots) from one plan image"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 text-[11px] font-bold text-primary hover:bg-primary/20 transition-all"
+            >
+              <Icon name="date_range" className="text-[15px]" /> Weekly Plan
+            </button>
+          )}
 
           {onAddDay && (
             <button
