@@ -52,7 +52,7 @@ function LinkPills({ links, iconOnly = false }: { links: Links; iconOnly?: boole
   const present = LINK_META.filter((m) => links[m.key]);
   if (present.length === 0) return null;
   return (
-    <span className="inline-flex items-center gap-1 flex-wrap">
+    <span className={`inline-flex items-center gap-1 ${iconOnly ? "flex-nowrap shrink-0" : "flex-wrap"}`}>
       {present.map((m) => (
         <a
           key={m.key}
@@ -65,7 +65,7 @@ function LinkPills({ links, iconOnly = false }: { links: Links; iconOnly?: boole
             iconOnly ? "h-5 w-5 justify-center" : "px-1.5 py-0.5 text-[10px]"
           }`}
         >
-          <Icon name={m.icon} className="text-[12px]" />
+          <Icon name={m.icon} className="!text-[14px] leading-none" />
           {!iconOnly && <span>{m.label}</span>}
         </a>
       ))}
@@ -83,7 +83,7 @@ function BriefPills({ day, iconOnly = false }: { day: Row; iconOnly?: boolean })
   const present = BRIEF_META.filter((m) => day[m.key]);
   if (present.length === 0) return null;
   return (
-    <span className="inline-flex items-center gap-1 flex-wrap">
+    <span className={`inline-flex items-center gap-1 ${iconOnly ? "flex-nowrap shrink-0" : "flex-wrap"}`}>
       {present.map((m) => (
         <a
           key={m.key}
@@ -96,7 +96,7 @@ function BriefPills({ day, iconOnly = false }: { day: Row; iconOnly?: boolean })
             iconOnly ? "h-5 w-5 justify-center" : "px-1.5 py-0.5 text-[10px]"
           }`}
         >
-          <Icon name={m.icon} className="text-[12px]" />
+          <Icon name={m.icon} className="!text-[14px] leading-none" />
           {!iconOnly && <span>{m.label} ↗</span>}
         </a>
       ))}
@@ -271,7 +271,7 @@ export function StudentSheetView({
         <div className="grid gap-1.5 sm:grid-cols-2">
           <label className="block">
             <span className="flex items-center gap-1 text-[10px] font-bold text-on-surface mb-0.5">
-              <Icon name="folder_shared" className="text-xs text-emerald-600" /> Drive (Video / Files)
+              <Icon name="folder_shared" className="!text-xs text-emerald-600" /> Drive (Video / Files)
             </span>
             <input
               type="url"
@@ -284,7 +284,7 @@ export function StudentSheetView({
           </label>
           <label className="block">
             <span className="flex items-center gap-1 text-[10px] font-bold text-on-surface mb-0.5">
-              <Icon name="description" className="text-xs text-blue-600" /> Docs (Content / Script)
+              <Icon name="description" className="!text-xs text-blue-600" /> Docs (Content / Script)
             </span>
             <input
               type="url"
@@ -296,7 +296,7 @@ export function StudentSheetView({
           </label>
           <label className="block">
             <span className="flex items-center gap-1 text-[10px] font-bold text-on-surface-variant mb-0.5">
-              <Icon name="public" className="text-xs text-purple-600" /> Live Post <span className="font-normal">(optional)</span>
+              <Icon name="public" className="!text-xs text-purple-600" /> Live Post <span className="font-normal">(optional)</span>
             </span>
             <input
               type="url"
@@ -326,7 +326,7 @@ export function StudentSheetView({
             onClick={() => handleSaveQuickLink(dayId)}
             className="flex-1 inline-flex items-center justify-center gap-1 rounded-md bg-[#0F9D58] px-3 py-1 text-xs font-bold text-white hover:bg-[#0F9D58]/90 disabled:opacity-60"
           >
-            <Icon name="save" className="text-xs" /> {saving ? "Saving…" : "Save Links"}
+            <Icon name="save" className="!text-xs" /> {saving ? "Saving…" : "Save Links"}
           </button>
           <button
             type="button"
@@ -349,7 +349,7 @@ export function StudentSheetView({
     if (mySub) {
       return (
         <span className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-          <Icon name="check" className="text-[11px]" /> Submitted
+          <Icon name="check" className="!text-[11px]" /> Submitted
         </span>
       );
     }
@@ -377,14 +377,14 @@ export function StudentSheetView({
             expanded ? "px-2.5 py-1.5 text-xs" : "px-2 py-0.5 text-[11px]"
           }`}
         >
-          <Icon name="add_link" className="text-sm" /> {expanded ? "Paste Drive & Docs Links" : "Add links"}
+          <Icon name="add_link" className="!text-sm" /> {expanded ? "Paste Drive & Docs Links" : "Add links"}
         </button>
       );
     }
 
     return (
       <div className={expanded ? "space-y-1" : ""}>
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className={`flex items-center gap-1.5 ${expanded ? "flex-wrap" : "flex-nowrap"}`}>
           {renderStatusPill(mySub, isMyWinner)}
           <LinkPills links={myLinks} iconOnly={!expanded} />
           <span className="ml-auto inline-flex items-center gap-0.5">
@@ -397,7 +397,7 @@ export function StudentSheetView({
               title="Edit my links"
               className="flex h-5 w-5 items-center justify-center rounded text-on-surface-variant hover:text-[#0F9D58] hover:bg-surface-low"
             >
-              <Icon name="edit" className="text-[13px]" />
+              <Icon name="edit" className="!text-[13px]" />
             </button>
             <button
               type="button"
@@ -409,7 +409,7 @@ export function StudentSheetView({
               title="Delete my submitted links"
               className="flex h-5 w-5 items-center justify-center rounded text-on-surface-variant hover:text-red-600 hover:bg-surface-low disabled:opacity-50"
             >
-              <Icon name="delete" className="text-[13px]" />
+              <Icon name="delete" className="!text-[13px]" />
             </button>
           </span>
         </div>
@@ -488,7 +488,7 @@ export function StudentSheetView({
             }}
             className="inline-flex items-center gap-0.5 px-1.5 text-[10px] font-bold text-primary hover:underline"
           >
-            <Icon name={showAll ? "expand_less" : "expand_more"} className="text-xs" />
+            <Icon name={showAll ? "expand_less" : "expand_more"} className="!text-xs" />
             {showAll ? "Show less" : `+${sorted.length - LIMIT} more`}
           </button>
         )}
@@ -503,9 +503,9 @@ export function StudentSheetView({
     const links = extractSubmissionLinks(winner);
     if (!expanded) {
       return (
-        <span className="inline-flex items-center gap-1 min-w-0">
-          <Icon name="emoji_events" className="text-sm text-amber-500 shrink-0" />
-          <span className="truncate text-[11px] font-bold text-on-surface max-w-[110px]" title={winner.student?.full_name || "Student"}>
+        <span className="flex items-center gap-1 min-w-0 whitespace-nowrap">
+          <Icon name="emoji_events" className="!text-sm text-amber-500 shrink-0" />
+          <span className="truncate text-[11px] font-bold text-on-surface min-w-0 flex-1" title={winner.student?.full_name || "Student"}>
             {winner.student?.full_name || "Student"}
           </span>
           <LinkPills links={links} iconOnly />
@@ -515,7 +515,7 @@ export function StudentSheetView({
     return (
       <div className="rounded-lg border border-amber-300 bg-amber-50/90 p-1.5 dark:border-amber-800 dark:bg-amber-950/40 space-y-1">
         <p className="flex items-center gap-1 text-[11px] font-bold text-on-surface">
-          <Icon name="emoji_events" className="text-sm text-amber-500" />
+          <Icon name="emoji_events" className="!text-sm text-amber-500" />
           <span className="truncate">{winner.student?.full_name || "Student"}</span>
         </p>
         <LinkPills links={links} />
@@ -547,7 +547,7 @@ export function StudentSheetView({
                       : "text-on-surface-variant hover:bg-surface-lowest/70 hover:text-on-surface"
                   }`}
                 >
-                  <Icon name="calendar_view_week" className="text-xs" />
+                  <Icon name="calendar_view_week" className="!text-xs" />
                   <span>W{wNum}</span>
                   <span className="hidden sm:inline font-normal opacity-80">· D{startDay}–{endDay}</span>
                 </button>
@@ -562,7 +562,7 @@ export function StudentSheetView({
                   : "text-on-surface-variant hover:bg-surface-lowest/70 hover:text-on-surface"
               }`}
             >
-              <Icon name="view_week" className="text-xs" />
+              <Icon name="view_week" className="!text-xs" />
               <span>All ({days.length})</span>
             </button>
           </div>
@@ -572,7 +572,7 @@ export function StudentSheetView({
               className="hidden sm:inline-flex items-center gap-1 rounded-md bg-surface-lowest px-2 py-0.5 text-[11px] font-semibold text-on-surface-variant"
               title="Days you submitted in this view"
             >
-              <Icon name="task_alt" className="text-xs text-[#0F9D58]" />
+              <Icon name="task_alt" className="!text-xs text-[#0F9D58]" />
               <strong className="text-on-surface">{submittedCount}</strong>/{displayedDays.length} done
             </span>
 
@@ -598,7 +598,7 @@ export function StudentSheetView({
               title={allExpanded ? "Collapse all rows to one line each" : "Expand all rows"}
               className="inline-flex items-center gap-1 rounded-md bg-surface-lowest px-2 py-0.5 text-[11px] font-bold text-on-surface-variant hover:text-[#0F9D58]"
             >
-              <Icon name={allExpanded ? "unfold_less" : "unfold_more"} className="text-sm" />
+              <Icon name={allExpanded ? "unfold_less" : "unfold_more"} className="!text-sm" />
               <span className="hidden sm:inline">{allExpanded ? "Collapse all" : "Expand all"}</span>
             </button>
 
@@ -613,9 +613,9 @@ export function StudentSheetView({
                 }`}
                 title={showCollaborators ? "Hide team list" : "Show team list"}
               >
-                <Icon name="groups" className="text-xs" />
+                <Icon name="groups" className="!text-xs" />
                 <span>{members.length}</span>
-                <Icon name={showCollaborators ? "expand_less" : "expand_more"} className="text-xs" />
+                <Icon name={showCollaborators ? "expand_less" : "expand_more"} className="!text-xs" />
               </button>
             )}
           </div>
@@ -683,7 +683,7 @@ export function StudentSheetView({
                       </span>
                     </span>
                     {renderStatusPill(mySub, isMyWinner)}
-                    <Icon name={expanded ? "expand_less" : "expand_more"} className="text-base text-on-surface-variant shrink-0" />
+                    <Icon name={expanded ? "expand_less" : "expand_more"} className="!text-base text-on-surface-variant shrink-0" />
                   </button>
 
                   {expanded && (
@@ -696,7 +696,7 @@ export function StudentSheetView({
                           onClick={() => setActiveDayDetail(day)}
                           className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-bold text-primary hover:underline"
                         >
-                          <Icon name="visibility" className="text-xs" /> Full Brief
+                          <Icon name="visibility" className="!text-xs" /> Full Brief
                         </button>
                       </div>
 
@@ -755,7 +755,7 @@ export function StudentSheetView({
                     title={allExpanded ? "Collapse all rows" : "Expand all rows"}
                     className="flex h-5 w-5 mx-auto items-center justify-center rounded text-on-surface-variant hover:bg-surface-low hover:text-[#0F9D58]"
                   >
-                    <Icon name={allExpanded ? "unfold_less" : "unfold_more"} className="text-sm" />
+                    <Icon name={allExpanded ? "unfold_less" : "unfold_more"} className="!text-sm" />
                   </button>
                 </th>
                 <th className="px-2 py-1 font-bold text-on-surface border-r border-[#dadce0] dark:border-zinc-800">
@@ -817,7 +817,7 @@ export function StudentSheetView({
                           className="flex flex-col items-center w-full rounded hover:bg-surface-low text-zinc-500 hover:text-[#0F9D58]"
                         >
                           <span className="font-mono text-[10px] font-bold leading-none pt-0.5">{rowIndex + 1}</span>
-                          <Icon name={expanded ? "expand_less" : "expand_more"} className="text-sm leading-none" />
+                          <Icon name={expanded ? "expand_less" : "expand_more"} className="!text-sm leading-none" />
                         </button>
                       </td>
 
@@ -854,7 +854,7 @@ export function StudentSheetView({
                                 }}
                                 className="inline-flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline"
                               >
-                                <Icon name="visibility" className="text-xs" /> Details
+                                <Icon name="visibility" className="!text-xs" /> Details
                               </button>
                             </div>
                           </div>
@@ -929,7 +929,7 @@ export function StudentSheetView({
             {(activeDayDetail.source_link || activeDayDetail.research_note || activeDayDetail.image_headline) && (
               <div className="space-y-2 rounded-2xl border border-[#0F9D58]/20 bg-[#0F9D58]/5 p-4">
                 <p className="text-xs font-black text-[#0F9D58] flex items-center gap-1.5">
-                  <Icon name="link" className="text-base" /> Shared Reference Links &amp; Guides:
+                  <Icon name="link" className="!text-base" /> Shared Reference Links &amp; Guides:
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {activeDayDetail.source_link && (
@@ -939,7 +939,7 @@ export function StudentSheetView({
                       rel="noopener noreferrer"
                       className="flex items-center gap-2 rounded-xl border border-blue-200 bg-white p-3 shadow-sm hover:border-blue-400 hover:shadow-md transition-all dark:bg-surface-lowest dark:border-blue-900"
                     >
-                      <Icon name="description" className="text-xl text-blue-600" />
+                      <Icon name="description" className="!text-xl text-blue-600" />
                       <div className="min-w-0">
                         <p className="font-bold text-xs text-on-surface truncate">Google Docs Brief</p>
                         <p className="text-[10px] text-blue-600 truncate">Open Requirements &amp; Guide ↗</p>
@@ -954,7 +954,7 @@ export function StudentSheetView({
                       rel="noopener noreferrer"
                       className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-white p-3 shadow-sm hover:border-emerald-400 hover:shadow-md transition-all dark:bg-surface-lowest dark:border-emerald-900"
                     >
-                      <Icon name="smart_toy" className="text-xl text-emerald-600" />
+                      <Icon name="smart_toy" className="!text-xl text-emerald-600" />
                       <div className="min-w-0">
                         <p className="font-bold text-xs text-on-surface truncate">ChatGPT Script / Chat</p>
                         <p className="text-[10px] text-emerald-600 truncate">Open AI Prompt &amp; Script ↗</p>
@@ -969,7 +969,7 @@ export function StudentSheetView({
                       rel="noopener noreferrer"
                       className="flex items-center gap-2 rounded-xl border border-amber-200 bg-white p-3 shadow-sm hover:border-amber-400 hover:shadow-md transition-all dark:bg-surface-lowest dark:border-amber-900"
                     >
-                      <Icon name="folder_open" className="text-xl text-amber-600" />
+                      <Icon name="folder_open" className="!text-xl text-amber-600" />
                       <div className="min-w-0">
                         <p className="font-bold text-xs text-on-surface truncate">Drive Assets Folder</p>
                         <p className="text-[10px] text-amber-600 truncate">Open Raw Assets &amp; Footage ↗</p>
