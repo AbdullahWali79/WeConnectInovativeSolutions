@@ -58,8 +58,27 @@ export function GoogleSheetsToolbar({
   const [activeMenuDropdown, setActiveMenuDropdown] = useState<string | null>(null);
   const [isStarred, setIsStarred] = useState(true);
   const [showHelpModal, setShowHelpModal] = useState(false);
-  const [isCompactMode, setIsCompactMode] = useState(false);
+  // Compact by default so students see more sheet rows; choice is remembered per browser.
+  const [isCompactMode, setIsCompactModeState] = useState(true);
   const [isRibbonCollapsed, setIsRibbonCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("student-sheet-compact-toolbar");
+      if (saved === "0") setIsCompactModeState(false);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  function setIsCompactMode(next: boolean) {
+    setIsCompactModeState(next);
+    try {
+      window.localStorage.setItem("student-sheet-compact-toolbar", next ? "1" : "0");
+    } catch {
+      /* storage unavailable */
+    }
+  }
 
   // Close menu dropdown on outside click
   useEffect(() => {
@@ -256,7 +275,7 @@ export function GoogleSheetsToolbar({
       {/* ---------------------------------------------------------------- */}
       {/* ROW 1: GOOGLE SHEETS AUTHENTIC TITLE BAR                         */}
       {/* ---------------------------------------------------------------- */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dadce0] dark:border-zinc-800 bg-surface-lowest px-3 py-2">
+      <div className={`flex flex-wrap items-center justify-between gap-2 bg-surface-lowest px-2.5 py-1.5 ${isCompactMode ? "" : "border-b border-[#dadce0] dark:border-zinc-800"}`}>
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Back to all campaigns button */}
           <button
@@ -297,15 +316,57 @@ export function GoogleSheetsToolbar({
             </button>
 
             {/* Cloud Sync Status */}
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold ml-1">
+            <span
+              className="hidden xl:inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold ml-1"
+              title="All changes saved to Drive"
+            >
               <Icon name="cloud_done" className="text-xs" />
-              <span>All changes saved to Drive</span>
+              <span>Saved</span>
             </span>
           </div>
+
+          {/* Compact mode: key actions live in the title row instead of a separate ribbon */}
+          {isCompactMode && (
+            <div className="flex items-center gap-1 ml-1">
+              <button
+                type="button"
+                onClick={onQuickSubmitLink}
+                title="Paste your Google Drive & Docs work links"
+                className="inline-flex items-center gap-1 rounded-md bg-[#0F9D58] text-white px-2 py-1 text-[11px] font-bold hover:bg-[#0F9D58]/90 shadow-xs shrink-0"
+              >
+                <Icon name="add_link" className="text-sm" />
+                <span className="hidden sm:inline">Submit Link</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenDrive}
+                title="Open Google Drive folder"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-outline-variant/50 bg-surface-lowest hover:border-emerald-500 shrink-0"
+              >
+                <Icon name="folder_shared" className="text-sm text-emerald-600" />
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenChatGpt}
+                title="Open ChatGPT script writer"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-outline-variant/50 bg-surface-lowest hover:border-primary shrink-0"
+              >
+                <Icon name="smart_toy" className="text-sm text-primary" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void onReload()}
+                title="Reload latest plan & submissions"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-outline-variant/50 bg-surface-lowest hover:border-outline shrink-0"
+              >
+                <Icon name="refresh" className="text-sm" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right side: Collaborators, Status, Profile & Fullscreen */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
           {/* Collaborator Avatars (Presence Bubbles) */}
           {members.length > 0 && (
             <div className="flex items-center -space-x-1.5 overflow-hidden p-0.5" title="Active Teammates">
@@ -363,7 +424,7 @@ export function GoogleSheetsToolbar({
             className="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-lowest px-2 py-1 text-[11px] font-bold text-on-surface-variant hover:text-primary hover:border-primary/40 shadow-xs transition"
           >
             <Icon name="manage_accounts" className="text-xs text-primary" />
-            <span className="hidden sm:inline">Profile</span>
+            <span className="hidden lg:inline">Profile</span>
           </button>
 
           {/* Compact View Toggle (Collapses Menus & Toolbar Ribbon) */}
@@ -378,7 +439,7 @@ export function GoogleSheetsToolbar({
             }`}
           >
             <Icon name={isCompactMode ? "unfold_more" : "unfold_less"} className="text-sm" />
-            <span className="hidden md:inline">{isCompactMode ? "Expand Menus" : "Compact View"}</span>
+            <span className="hidden xl:inline">{isCompactMode ? "Show Menus" : "Compact View"}</span>
           </button>
 
           {/* Fullscreen / Maximize Workspace button */}
@@ -393,7 +454,7 @@ export function GoogleSheetsToolbar({
             }`}
           >
             <Icon name={isMaximized ? "fullscreen_exit" : "fullscreen"} className="text-sm" />
-            <span className="hidden md:inline">{isMaximized ? "Exit Maximize" : "Maximize Space"}</span>
+            <span className="hidden xl:inline">{isMaximized ? "Exit Maximize" : "Maximize"}</span>
           </button>
         </div>
       </div>

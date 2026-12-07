@@ -389,8 +389,8 @@ function CampaignDetail({
     <div
       className={
         isMaximized
-          ? "fixed inset-0 z-[9999] bg-[#f8f9fa] dark:bg-zinc-950 p-2 sm:p-4 overflow-auto space-y-3"
-          : "space-y-3 sm:space-y-4"
+          ? "fixed inset-0 z-[9999] bg-[#f8f9fa] dark:bg-zinc-950 p-2 sm:p-3 overflow-auto space-y-2"
+          : "space-y-2"
       }
     >
       <GoogleSheetsToolbar
@@ -426,23 +426,17 @@ function CampaignDetail({
       ) : (
         <div
           style={zoomLevel !== 100 ? { zoom: `${zoomLevel}%` } : undefined}
-          className={`space-y-3 transition-all ${isBold ? "font-semibold" : ""} ${isItalic ? "italic" : ""}`}
+          className={`space-y-2 transition-all ${isBold ? "font-semibold" : ""} ${isItalic ? "italic" : ""}`}
         >
           {/* Google Sheets Workbook Tabs Bar */}
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#dadce0] dark:border-zinc-800 bg-[#f8f9fa] dark:bg-zinc-900/60 p-1.5 rounded-2xl hide-scrollbar shadow-inner">
-            <span
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-low text-xs font-bold shrink-0 cursor-default"
-              title="Google Sheets Tabs"
-            >
-              <Icon name="add" className="text-sm text-on-surface-variant" />
-            </span>
+          <div className="flex items-center gap-0.5 overflow-x-auto border border-[#dadce0] dark:border-zinc-800 bg-[#f8f9fa] dark:bg-zinc-900/60 p-1 rounded-xl hide-scrollbar">
             {tabs.map((item) => {
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
                     active
                       ? "bg-surface-lowest text-[#0F9D58] border-b-2 border-[#0F9D58] shadow-sm font-black"
                       : "text-on-surface-variant hover:bg-surface-lowest/70 hover:text-on-surface"
@@ -450,7 +444,7 @@ function CampaignDetail({
                 >
                   <Icon
                     name={item.icon}
-                    className={`text-[15px] ${active ? "text-[#0F9D58]" : "text-on-surface-variant"}`}
+                    className={`text-[14px] ${active ? "text-[#0F9D58]" : "text-on-surface-variant"}`}
                   />
                   <span>{item.label}</span>
                 </button>
