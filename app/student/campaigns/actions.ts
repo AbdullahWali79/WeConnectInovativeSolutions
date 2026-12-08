@@ -182,7 +182,10 @@ export async function fetchMyCampaign(campaignId: string) {
         .eq("campaign_id", campaignId)
         .in("day_id", visibleDayIds)
         .order("created_at", { ascending: false });
-      submissions = (data ?? []) as any[];
+      // A teacher's review comment is private to the student it was written for.
+      submissions = ((data ?? []) as any[]).map((row) =>
+        row.student_id === userId ? row : { ...row, feedback: null, score: null },
+      );
     }
 
     return {
@@ -373,7 +376,7 @@ export async function submitDayWork(
       caption,
       note,
       status: "submitted",
-      feedback: null,
+      // Keep the teacher's review comment so the student can refer to it while fixing; the admin removes or edits it.
       reviewed_by: null,
       reviewed_at: null,
     };
@@ -484,7 +487,7 @@ export async function submitDayLink(
       post_url: rawPost || null,
       note: note || null,
       status: "submitted",
-      feedback: null,
+      // Keep the teacher's review comment so the student can refer to it while fixing; the admin removes or edits it.
       reviewed_by: null,
       reviewed_at: null,
     };

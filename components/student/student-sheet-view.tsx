@@ -130,6 +130,8 @@ export function StudentSheetView({
   const [quickNote, setQuickNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingDayId, setDeletingDayId] = useState<string | null>(null);
+  // Teacher/admin review comment being read in the popup.
+  const [feedbackView, setFeedbackView] = useState<{ day: Row; sub: Row } | null>(null);
   const [mobileMode, setMobileMode] = useState<"cards" | "grid">("cards");
   const [showCollaborators, setShowCollaborators] = useState(false);
   // Per-row expand state. Rows not in the map fall back to the default (only the focus day open).
@@ -388,6 +390,19 @@ export function StudentSheetView({
           {renderStatusPill(mySub, isMyWinner)}
           <LinkPills links={myLinks} iconOnly={!expanded} />
           <span className="ml-auto inline-flex items-center gap-0.5">
+            {mySub.feedback && !expanded && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFeedbackView({ day, sub: mySub });
+                }}
+                title="Your teacher left a comment — click to read"
+                className="relative flex h-5 w-5 items-center justify-center rounded text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950"
+              >
+                <Icon name="mark_chat_unread" className="!text-[14px]" />
+              </button>
+            )}
             <button
               type="button"
               onClick={(e) => {
@@ -417,6 +432,21 @@ export function StudentSheetView({
           <p className="line-clamp-1 text-[10px] text-on-surface-variant italic" title={mySub.note}>
             Note: &ldquo;{mySub.note}&rdquo;
           </p>
+        )}
+        {expanded && mySub.feedback && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setFeedbackView({ day, sub: mySub });
+            }}
+            className="block w-full rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-left text-[11px] text-sky-900 hover:border-sky-400 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-100"
+          >
+            <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
+              <Icon name="rate_review" className="!text-[12px]" /> Teacher&apos;s comment
+            </span>
+            <span className="line-clamp-3 whitespace-pre-wrap">{mySub.feedback}</span>
+          </button>
         )}
       </div>
     );
@@ -1017,6 +1047,64 @@ export function StudentSheetView({
                 className="rounded-xl bg-surface-container px-4 py-2 font-bold text-xs text-on-surface hover:bg-surface-high"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Teacher / admin review comment */}
+      {feedbackView && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setFeedbackView(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-outline-variant bg-surface-lowest p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                  Teacher&apos;s comment · Day #{feedbackView.day.day_number}
+                </p>
+                <h3 className="mt-0.5 truncate text-base font-black text-on-surface">
+                  {feedbackView.day.theme || "Topic not specified"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackView(null)}
+                className="rounded-lg p-1 text-on-surface-variant hover:bg-surface-low"
+                title="Close"
+              >
+                <Icon name="close" className="!text-lg" />
+              </button>
+            </div>
+            <p className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-relaxed text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-50">
+              {feedbackView.sub.feedback}
+            </p>
+            <p className="mt-2 text-[11px] text-on-surface-variant">
+              Improve your work using this comment, then update your links with the edit button.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = feedbackView;
+                  setFeedbackView(null);
+                  openForm(target.day.id, target.sub);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-outline-variant px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-low"
+              >
+                <Icon name="edit" className="!text-sm" /> Update my links
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeedbackView(null)}
+                className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-black text-white hover:bg-sky-700"
+              >
+                Got it
               </button>
             </div>
           </div>

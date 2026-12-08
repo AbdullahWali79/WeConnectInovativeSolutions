@@ -9,6 +9,7 @@ import {
   setDayPublished,
   toggleWinnerSubmission,
   deleteSubmissionByAdmin,
+  setSubmissionFeedback,
 } from "@/app/admin/social-media-campaigns/actions";
 import { extractSubmissionLinks } from "@/lib/proof-links";
 
@@ -49,6 +50,10 @@ export function SheetTrackerPanel({
   const [selectedWeek, setSelectedWeek] = useState<number | "all">("all");
   const [activeDayDetail, setActiveDayDetail] = useState<Row | null>(null);
   const [busySubId, setBusySubId] = useState<string | null>(null);
+  // Review comment popup: which submission is being commented on.
+  const [commentTarget, setCommentTarget] = useState<{ sub: Row; day: Row; member: Row } | null>(null);
+  const [commentText, setCommentText] = useState("");
+  const [savingComment, setSavingComment] = useState(false);
   const [editingPublishDayId, setEditingPublishDayId] = useState<string | null>(null);
   const [publishedUrlInput, setPublishedUrlInput] = useState("");
   const [savingPublish, setSavingPublish] = useState(false);
@@ -331,6 +336,30 @@ export function SheetTrackerPanel({
       return;
     }
     setToast({ type: "success", message: "Submission removed." });
+    void onReload();
+  }
+
+  function openComment(sub: Row, day: Row, member: Row) {
+    setCommentTarget({ sub, day, member });
+    setCommentText(sub.feedback || "");
+  }
+
+  async function handleSaveComment(clear = false) {
+    if (!commentTarget) return;
+    setSavingComment(true);
+    const res = await setSubmissionFeedback(commentTarget.sub.id, clear ? "" : commentText);
+    setSavingComment(false);
+    if (!res.success) {
+      setToast({ type: "error", message: res.error || "Could not save the comment." });
+      return;
+    }
+    setToast({
+      type: "success",
+      message: res.feedback
+        ? `Comment saved — ${commentTarget.member.student?.full_name || "the student"} will see it on their portal.`
+        : "Comment removed.",
+    });
+    setCommentTarget(null);
     void onReload();
   }
 
@@ -763,10 +792,20 @@ export function SheetTrackerPanel({
                                 )}
                                 <button
                                   type="button"
+                                  onClick={() => openComment(sub, day, member)}
+                                  title={sub.feedback ? `Your comment: “${sub.feedback}” (click to edit)` : "Add a review comment for the student"}
+                                  className={`ml-auto rounded p-0.5 transition-colors ${
+                                    sub.feedback ? "text-sky-600 hover:bg-sky-50" : "text-on-surface-variant/60 hover:text-sky-600 hover:bg-sky-50"
+                                  }`}
+                                >
+                                  <Icon name={sub.feedback ? "mark_chat_read" : "add_comment"} className="text-[14px]" />
+                                </button>
+                                <button
+                                  type="button"
                                   disabled={busySubId === sub.id}
                                   onClick={() => handleToggleWinner(sub, day)}
                                   title={isWinner ? "Selected winner (click to unmark)" : "Pick as winner"}
-                                  className={`ml-auto rounded p-0.5 transition-colors ${
+                                  className={`rounded p-0.5 transition-colors ${
                                     isWinner ? "text-amber-500 hover:bg-amber-100" : "text-on-surface-variant/60 hover:text-amber-500 hover:bg-amber-50"
                                   }`}
                                 >
@@ -845,6 +884,28 @@ export function SheetTrackerPanel({
 
                                 {sub.note && (
                                   <p className="line-clamp-2 text-[10px] text-on-surface-variant italic">&ldquo;{sub.note}&rdquo;</p>
+                                )}
+
+                                {sub.feedback ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openComment(sub, day, member)}
+                                    title="Edit your comment"
+                                    className="block w-full max-w-[200px] rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-left text-[10px] text-sky-900 hover:border-sky-400 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200"
+                                  >
+                                    <span className="flex items-center gap-1 font-black uppercase tracking-wider text-[9px] text-sky-700 dark:text-sky-300">
+                                      <Icon name="rate_review" className="text-[11px]" /> Review comment
+                                    </span>
+                                    <span className="line-clamp-3 whitespace-pre-wrap">{sub.feedback}</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => openComment(sub, day, member)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-lowest px-2.5 py-1 text-[10px] font-black text-on-surface-variant hover:border-sky-400 hover:text-sky-700"
+                                  >
+                                    <Icon name="add_comment" className="text-xs text-sky-600" /> Add comment
+                                  </button>
                                 )}
 
                                 <button
@@ -990,6 +1051,95 @@ export function SheetTrackerPanel({
           </table>
         </div>
       </div>
+
+      {/* Review comment popup — optional feedback the student sees on their portal */}
+      {commentTarget && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => !savingComment && setCommentTarget(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-outline-variant bg-surface-lowest p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                  Review comment · Day #{commentTarget.day.day_number}
+                </p>
+                <h3 className="mt-0.5 truncate text-base font-black text-on-surface">
+                  {commentTarget.member.student?.full_name || "Student"}
+                </h3>
+                <p className="truncate text-xs text-on-surface-variant">{commentTarget.day.theme || "Topic not specified"}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCommentTarget(null)}
+                disabled={savingComment}
+                className="rounded-lg p-1 text-on-surface-variant hover:bg-surface-low"
+                title="Close"
+              >
+                <Icon name="close" className="text-lg" />
+              </button>
+            </div>
+
+            {commentTarget.sub.note && (
+              <p className="mt-3 rounded-lg bg-surface-low px-3 py-2 text-xs italic text-on-surface-variant">
+                Student&apos;s note: &ldquo;{commentTarget.sub.note}&rdquo;
+              </p>
+            )}
+
+            <textarea
+              autoFocus
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void handleSaveComment();
+              }}
+              rows={6}
+              maxLength={4000}
+              placeholder="What was missing or what can be improved? e.g. Hook is weak in the first 3 seconds, add captions, use the brand colours…"
+              className="mt-3 w-full resize-y rounded-xl border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface outline-none focus:border-sky-500"
+            />
+            <p className="mt-1 text-[11px] text-on-surface-variant">
+              Optional. The student sees this comment on their portal for this day. Ctrl+Enter to save.
+            </p>
+
+            <div className="mt-4 flex items-center justify-between gap-2">
+              {commentTarget.sub.feedback ? (
+                <button
+                  type="button"
+                  disabled={savingComment}
+                  onClick={() => handleSaveComment(true)}
+                  className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  <Icon name="delete" className="text-sm" /> Remove comment
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={savingComment}
+                  onClick={() => setCommentTarget(null)}
+                  className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-low"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingComment || !commentText.trim()}
+                  onClick={() => handleSaveComment()}
+                  className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-4 py-2 text-xs font-black text-white hover:bg-sky-700 disabled:opacity-50"
+                >
+                  <Icon name="send" className="text-sm" /> {savingComment ? "Saving…" : "Save comment"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Brief / Script Details Modal */}
       {activeDayDetail && (

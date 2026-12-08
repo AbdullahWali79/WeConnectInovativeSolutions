@@ -1171,6 +1171,41 @@ export async function toggleWinnerSubmission(submissionId: string, dayId: string
   }
 }
 
+/**
+ * Optional review comment from an admin or teacher on one student's submission.
+ * Only the feedback text changes — status and winner pick stay as they are.
+ * An empty comment clears it.
+ */
+export async function setSubmissionFeedback(submissionId: string, feedback: string) {
+  try {
+    const profile = await requireCampaignAccess("social_campaigns.approve");
+    const supabase = createSupabaseServiceClient();
+
+    const { data: submission, error: readError } = await supabase
+      .from("sm_day_submissions" as any)
+      .select("id, campaign_id")
+      .eq("id", submissionId)
+      .maybeSingle();
+    if (readError) return { success: false as const, error: readError.message };
+    if (!submission) return { success: false as const, error: "This submission no longer exists." };
+    await assertCampaignAccess((submission as any).campaign_id, profile);
+
+    const text = cleanText(feedback);
+    if (text && text.length > 4000) return { success: false as const, error: "Comment is too long (max 4000 characters)." };
+
+    const { error } = await supabase
+      .from("sm_day_submissions" as any)
+      .update({ feedback: text, reviewed_by: profile.id, reviewed_at: new Date().toISOString() })
+      .eq("id", submissionId);
+    if (error) return { success: false as const, error: error.message };
+
+    revalidateCampaign();
+    return { success: true as const, feedback: text };
+  } catch (error: any) {
+    return { success: false as const, error: error?.message ?? "Could not save the comment." };
+  }
+}
+
 /** Admin can remove an invalid or duplicate submission */
 export async function deleteSubmissionByAdmin(submissionId: string) {
   try {
