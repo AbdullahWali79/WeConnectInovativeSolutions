@@ -15,7 +15,7 @@ create table if not exists public.simple_certificates (
   primary_color text not null default '#1455d9',
   secondary_color text not null default '#338ed8',
   text_color text not null default '#244b5e',
-  template_style text not null default 'modern' check (template_style in ('modern', 'classic', 'executive', 'minimal', 'geometric', 'prestige')),
+  template_style text not null default 'modern' check (template_style in ('modern', 'classic', 'executive', 'minimal', 'geometric', 'prestige', 'royal', 'aurora', 'corporate', 'ribbon', 'midnight', 'wave')),
   punctuality_percentage integer not null default 100 check (punctuality_percentage between 0 and 100),
   task_completion_percentage integer not null default 100 check (task_completion_percentage between 0 and 100),
   project_involvement_percentage integer not null default 100 check (project_involvement_percentage between 0 and 100),

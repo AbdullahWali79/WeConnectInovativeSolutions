@@ -704,7 +704,7 @@ export type SimpleCertificate = {
   primary_color: string;
   secondary_color: string;
   text_color: string;
-  template_style: "modern" | "classic" | "executive" | "minimal" | "geometric" | "prestige";
+  template_style: "modern" | "classic" | "executive" | "minimal" | "geometric" | "prestige" | "royal" | "aurora" | "corporate" | "ribbon" | "midnight" | "wave";
   punctuality_percentage: number;
   task_completion_percentage: number;
   project_involvement_percentage: number;

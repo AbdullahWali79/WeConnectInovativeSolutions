@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Icon } from "@/components/icon";
 import { Toast, type ToastState } from "@/components/toast";
@@ -21,7 +21,24 @@ const certificateInput = (row: SimpleCertificate): SimpleCertificateInput => ({ 
 const certificateStyles = [
   ["modern", "Modern"], ["classic", "Classic"], ["executive", "Executive"],
   ["minimal", "Minimal"], ["geometric", "Geometric"], ["prestige", "Prestige"],
+  ["royal", "Royal"], ["aurora", "Aurora"], ["corporate", "Corporate"],
+  ["ribbon", "Ribbon"], ["midnight", "Midnight"], ["wave", "Wave"],
 ] as const;
+
+type CertificateStyle = SimpleCertificateInput["template_style"];
+const GOLD = "#c5a253";
+const styleMeta: Partial<Record<CertificateStyle, { lightLabel?: boolean; dark?: boolean; content?: string; title?: string; name?: string }>> = {
+  executive: { lightLabel: true, content: "pt-[7%]", title: "text-3xl sm:text-5xl font-black uppercase tracking-wide" },
+  minimal: { title: "text-2xl sm:text-4xl font-extralight uppercase tracking-[.25em]" },
+  geometric: { title: "text-3xl sm:text-5xl font-black uppercase tracking-[.04em]" },
+  prestige: { title: "text-2xl sm:text-4xl font-serif font-semibold uppercase tracking-[.18em]", name: "font-serif italic" },
+  royal: { title: "text-2xl sm:text-4xl font-serif font-bold uppercase tracking-[.2em]", name: "font-serif italic" },
+  aurora: { title: "text-3xl sm:text-5xl font-extralight tracking-tight" },
+  corporate: { content: "pl-[5%]", title: "text-3xl sm:text-5xl font-black uppercase tracking-[.06em]" },
+  ribbon: { title: "text-3xl sm:text-5xl font-bold tracking-tight" },
+  midnight: { dark: true, title: "text-2xl sm:text-4xl font-serif uppercase tracking-[.22em]", name: "font-serif italic" },
+  wave: { lightLabel: true, content: "pt-[7%]", title: "text-3xl sm:text-5xl font-light" },
+};
 
 type StudentFacts = {
   punctuality: string;
@@ -160,38 +177,183 @@ function PercentageField({ label, value, onChange }: { label: string; value: num
 function StyleThumbnail({ styleName }: { styleName: SimpleCertificateInput["template_style"] }) { return <span className="relative mb-2 block h-12 overflow-hidden bg-white shadow-sm">
   {styleName === "modern" && <><i className="absolute left-0 top-0 h-5 w-5 bg-blue-600" /><i className="absolute bottom-1 right-1 h-8 w-12 border border-blue-600" /></>}
   {styleName === "classic" && <i className="absolute inset-1 border-4 border-double border-slate-600" />}
-  {styleName === "executive" && <i className="absolute -left-2 -top-5 h-9 w-[120%] rounded-b-[50%] bg-blue-700" />}
-  {styleName === "minimal" && <><i className="absolute inset-x-2 top-2 border-t-2 border-amber-500" /><i className="absolute inset-x-5 bottom-2 border-t border-slate-500" /></>}
-  {styleName === "geometric" && <><i className="absolute -left-3 -top-3 h-8 w-8 rotate-45 bg-cyan-500" /><i className="absolute -bottom-3 -right-3 h-9 w-9 rotate-45 bg-blue-700" /></>}
-  {styleName === "prestige" && <><i className="absolute inset-1 border-2 border-amber-500" /><i className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-amber-500" /></>}
+  {styleName === "executive" && <><i className="absolute -left-2 -top-5 h-9 w-[120%] rounded-b-[50%] bg-gradient-to-r from-blue-800 to-sky-500" /><i className="absolute -left-2 -top-[14px] h-9 w-[120%] rounded-b-[50%] border-b border-amber-500" /><i className="absolute bottom-1 right-1 h-4 w-4 rounded-full bg-blue-700 ring-2 ring-sky-300" /></>}
+  {styleName === "minimal" && <><i className="absolute left-1 top-1 h-3 w-3 border-l-2 border-t-2 border-blue-700" /><i className="absolute bottom-1 right-1 h-3 w-3 border-b-2 border-r-2 border-blue-700" /><i className="absolute left-1/2 top-1 h-0.5 w-5 -translate-x-1/2 bg-blue-700" /><i className="absolute inset-x-7 top-1/2 border-t border-slate-300" /></>}
+  {styleName === "geometric" && <><i className="absolute right-0 top-0 h-0 w-0 border-l-[30px] border-t-[26px] border-l-transparent border-t-blue-700" /><i className="absolute right-0 top-0 h-0 w-0 border-l-[18px] border-t-[16px] border-l-transparent border-t-sky-400" /><i className="absolute bottom-0 left-0 h-0 w-0 border-b-[26px] border-r-[30px] border-b-blue-700 border-r-transparent" /><i className="absolute bottom-0 left-0 h-0 w-0 border-b-[16px] border-r-[18px] border-b-sky-400 border-r-transparent" /></>}
+  {styleName === "prestige" && <><i className="absolute inset-0.5 bg-[repeating-linear-gradient(45deg,#1d4ed855_0_1px,transparent_1px_4px)]" /><i className="absolute inset-1.5 border-2 border-double border-blue-700 bg-white" /><i className="absolute inset-2.5 border border-amber-500" /><i className="absolute bottom-2 left-3 h-3 w-3 rounded-full bg-amber-500" /></>}
+  {styleName === "royal" && <><i className="absolute inset-0 bg-[#fbf6e8]" /><i className="absolute inset-0.5 border border-amber-500" /><i className="absolute inset-1 border-4 border-blue-800" /><i className="absolute inset-[9px] border border-amber-500" /><i className="absolute bottom-2 right-3 h-3 w-3 rounded-full bg-amber-500" /></>}
+  {styleName === "aurora" && <><i className="absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,#2563eb_0,transparent_55%),radial-gradient(circle_at_100%_100%,#38bdf8_0,transparent_55%),radial-gradient(circle_at_100%_0%,#a78bfa_0,transparent_40%)] opacity-70" /><i className="absolute inset-1.5 rounded-md border border-white bg-white/70" /></>}
+  {styleName === "corporate" && <><i className="absolute inset-y-0 left-0 w-2 bg-gradient-to-b from-blue-800 to-sky-500" /><i className="absolute inset-y-0 left-3 w-px bg-sky-500" /><i className="absolute right-0 top-0 h-3 w-7 bg-[repeating-linear-gradient(135deg,#1d4ed855_0_3px,transparent_3px_6px)]" /><i className="absolute bottom-1.5 left-5 right-2 h-0.5 bg-blue-700" /></>}
+  {styleName === "ribbon" && <><i className="absolute inset-1 border border-blue-700" /><i className="absolute -left-2 top-2 h-2 w-10 -rotate-45 bg-blue-700" /><i className="absolute -right-2 bottom-2 h-2 w-10 -rotate-45 bg-blue-700" /><i className="absolute bottom-1.5 left-2 h-3.5 w-3.5 rounded-full bg-sky-500 ring-1 ring-blue-700" /></>}
+  {styleName === "midnight" && <><i className="absolute inset-0 bg-gradient-to-br from-slate-950 via-[#13213f] to-slate-950" /><i className="absolute inset-1 border border-amber-400/80" /><i className="absolute inset-[7px] border border-amber-400/40" /><i className="absolute inset-x-6 top-1/2 h-0.5 bg-amber-400" /></>}
+  {styleName === "wave" && <svg viewBox="0 0 100 48" preserveAspectRatio="none" className="absolute inset-0 h-full w-full"><path d="M0 0H100V12C80 20 64 6 46 12S14 20 0 10Z" fill="#38bdf8" opacity=".6" /><path d="M0 0H100V7C80 14 64 2 46 7S14 13 0 5Z" fill="#1d4ed8" /><path d="M0 48H100V40C80 34 64 46 46 41S14 34 0 42Z" fill="#1d4ed8" opacity=".35" /></svg>}
 </span>; }
 
-const CertificatePreview = ({ data, certificateId, certificateRef }: { data: SimpleCertificateInput; certificateId?: string; certificateRef: React.RefObject<HTMLDivElement | null> }) => <div ref={certificateRef} className="certificate-print relative mx-auto aspect-[1.414/1] w-full max-w-[1100px] overflow-hidden bg-white p-[6%] shadow-xl print:max-w-none print:shadow-none" style={{ color: data.text_color }}>
+const starburst = (points = 24, outer = 50, inner = 45) => Array.from({ length: points * 2 }, (_, i) => { const angle = (Math.PI * i) / points; const r = i % 2 ? inner : outer; return `${(50 + r * Math.sin(angle)).toFixed(2)},${(50 - r * Math.cos(angle)).toFixed(2)}`; }).join(" ");
+
+function Seal({ color, accent, size = 84, text = "CERTIFIED" }: { color: string; accent: string; size?: number; text?: string }) {
+  return <svg viewBox="0 0 100 132" width={size} height={size * 1.32} aria-hidden>
+    <path d="M32 68 L18 128 L32 118 L41 130 L49 80 Z" fill={accent} /><path d="M68 68 L82 128 L68 118 L59 130 L51 80 Z" fill={accent} />
+    <polygon points={starburst()} fill={color} />
+    <circle cx="50" cy="50" r="39" fill="none" stroke="#fff" strokeWidth="1.4" strokeDasharray="2 2.2" />
+    <circle cx="50" cy="50" r="33" fill="none" stroke="#fff" strokeOpacity=".55" />
+    <text x="50" y="46" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff" letterSpacing="1.2" fontFamily="Arial, sans-serif">{text}</text>
+    <text x="50" y="64" textAnchor="middle" fontSize="17" fill="#fff" fontFamily="Arial, sans-serif">★</text>
+  </svg>;
+}
+
+function Flourish({ color, className, style }: { color: string; className?: string; style?: React.CSSProperties }) {
+  return <svg viewBox="0 0 100 100" className={`absolute aspect-square ${className || ""}`} style={style} aria-hidden>
+    <path d="M3 97 V22 Q3 3 22 3 H97" fill="none" stroke={color} strokeWidth="2.2" />
+    <path d="M11 97 V30 Q11 11 30 11 H97" fill="none" stroke={color} strokeWidth=".9" />
+    <path d="M18 18 C30 20 38 28 40 40 C28 38 20 30 18 18 Z" fill={color} />
+    <path d="M40 40 C52 36 62 40 70 48 M40 40 C36 52 40 62 48 70" fill="none" stroke={color} strokeWidth="1.2" />
+    <circle cx="18" cy="18" r="3.2" fill={color} /><circle cx="72" cy="50" r="2" fill={color} /><circle cx="50" cy="72" r="2" fill={color} />
+    <path d="M46 11 Q58 20 70 11 M11 46 Q20 58 11 70" fill="none" stroke={color} strokeWidth="1" />
+  </svg>;
+}
+
+function FlourishCorners({ color, inset = "4.5%", size = "10%" }: { color: string; inset?: string; size?: string }) {
+  return <>
+    <Flourish color={color} style={{ left: inset, top: inset, width: size }} />
+    <Flourish color={color} className="-scale-x-100" style={{ right: inset, top: inset, width: size }} />
+    <Flourish color={color} className="-scale-y-100" style={{ left: inset, bottom: inset, width: size }} />
+    <Flourish color={color} className="rotate-180" style={{ right: inset, bottom: inset, width: size }} />
+  </>;
+}
+
+function CertificateBackdrop({ data }: { data: SimpleCertificateInput }) {
+  const uid = useId().replace(/:/g, "");
+  const p = data.primary_color, s = data.secondary_color;
+  switch (data.template_style) {
+    case "executive": return <>
+      <div className="absolute inset-0 opacity-[.05]" style={{ background: `linear-gradient(180deg, ${p}, transparent 55%)` }} />
+      <svg className="absolute inset-x-0 top-0 h-[22%] w-full" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden>
+        <defs><linearGradient id={`ex${uid}`} x1="0" x2="1"><stop offset="0" stopColor={p} /><stop offset="1" stopColor={s} /></linearGradient></defs>
+        <path d="M0 0H1000V120Q500 190 0 120Z" fill={`url(#ex${uid})`} />
+        <path d="M0 138Q500 208 1000 138" fill="none" stroke={GOLD} strokeWidth="4" />
+        <path d="M0 156Q500 226 1000 156" fill="none" stroke={p} strokeOpacity=".3" strokeWidth="2" />
+      </svg>
+      <svg className="absolute inset-x-0 bottom-0 h-[9%] w-full" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 100V55Q500 -15 1000 55V100Z" fill={p} opacity=".12" /><path d="M0 100V78Q500 20 1000 78V100Z" fill={p} />
+      </svg>
+      <div className="absolute inset-x-[4%] bottom-[9%] top-[16%] border-x opacity-40" style={{ borderColor: p }} />
+      <div className="absolute bottom-[8%] right-[6%]"><Seal color={p} accent={s} size={78} /></div>
+    </>;
+    case "minimal": return <>
+      <div className="absolute inset-[4%] border opacity-50" style={{ borderColor: s }} />
+      {["left-[2.6%] top-[2.6%] border-l-[3px] border-t-[3px]", "right-[2.6%] top-[2.6%] border-r-[3px] border-t-[3px]", "bottom-[2.6%] left-[2.6%] border-b-[3px] border-l-[3px]", "bottom-[2.6%] right-[2.6%] border-b-[3px] border-r-[3px]"].map((pos) => <div key={pos} className={`absolute aspect-square w-[6%] ${pos}`} style={{ borderColor: p }} />)}
+      <div className="absolute left-1/2 top-[3.6%] h-[5px] w-[10%] -translate-x-1/2" style={{ backgroundColor: p }} />
+      <div className="absolute left-[6%] top-[22%] h-[22%] w-[10%] opacity-25" style={{ backgroundImage: `radial-gradient(${p} 1.2px, transparent 1.6px)`, backgroundSize: "14px 14px" }} />
+      <div className="absolute bottom-[8%] right-[6%] h-[22%] w-[10%] opacity-25" style={{ backgroundImage: `radial-gradient(${p} 1.2px, transparent 1.6px)`, backgroundSize: "14px 14px" }} />
+    </>;
+    case "geometric": {
+      const corner = <svg viewBox="0 0 300 220" className="h-full w-full" aria-hidden>
+        <polygon points="0,0 300,0 0,220" fill={p} />
+        <polygon points="0,0 200,0 0,146" fill={s} opacity=".85" />
+        <polygon points="0,0 96,0 0,70" fill={p} />
+        <polygon points="232,0 262,0 0,192 0,170" fill="#fff" opacity=".22" />
+        <polygon points="300,0 330,0 0,242 0,220" fill={s} opacity=".55" />
+      </svg>;
+      return <>
+        <div className="absolute inset-[5%] border opacity-25" style={{ borderColor: p }} />
+        <div className="absolute right-0 top-0 aspect-[300/220] w-[30%] -scale-x-100">{corner}</div>
+        <div className="absolute bottom-0 left-0 aspect-[300/220] w-[30%] -scale-y-100">{corner}</div>
+        <svg className="absolute bottom-[9%] right-[20%] w-[5%]" viewBox="0 0 40 40" aria-hidden><polygon points="20,3 37,35 3,35" fill="none" stroke={s} strokeWidth="2.5" /></svg>
+        <svg className="absolute left-[5%] top-[24%] w-[4%]" viewBox="0 0 40 40" aria-hidden><polygon points="20,3 37,35 3,35" fill={p} opacity=".35" /></svg>
+        <div className="absolute right-[5%] top-[30%] h-[12%] w-[8%] opacity-40" style={{ backgroundImage: `radial-gradient(${p} 1.4px, transparent 1.8px)`, backgroundSize: "12px 12px" }} />
+      </>;
+    }
+    case "prestige": return <>
+      <div className="absolute inset-[2.2%] opacity-40" style={{ backgroundImage: `repeating-linear-gradient(45deg, ${p} 0 1px, transparent 1px 6px), repeating-linear-gradient(-45deg, ${s} 0 1px, transparent 1px 6px)` }} />
+      <div className="absolute inset-[3.8%] border-[4px] border-double bg-white" style={{ borderColor: p }} />
+      <div className="absolute inset-[5.2%] border" style={{ borderColor: GOLD }} />
+      <FlourishCorners color={GOLD} inset="5.8%" size="7%" />
+      <svg className="absolute left-1/2 top-[2.6%] w-[3%] -translate-x-1/2" viewBox="0 0 30 30" aria-hidden><rect x="6" y="6" width="18" height="18" transform="rotate(45 15 15)" fill={GOLD} stroke="#fff" strokeWidth="2" /></svg>
+      <svg className="absolute bottom-[2.6%] left-1/2 w-[3%] -translate-x-1/2" viewBox="0 0 30 30" aria-hidden><rect x="6" y="6" width="18" height="18" transform="rotate(45 15 15)" fill={GOLD} stroke="#fff" strokeWidth="2" /></svg>
+      <div className="absolute bottom-[9%] left-[8%]"><Seal color={GOLD} accent={p} size={74} text="EXCELLENCE" /></div>
+    </>;
+    case "royal": return <>
+      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, #fffdf6 0%, #fbf5e4 70%, #f2e7c9 100%)" }} />
+      <div className="absolute inset-[2.4%] border-2" style={{ borderColor: GOLD }} />
+      <div className="absolute inset-[3.3%] border-[9px]" style={{ borderColor: p }} />
+      <div className="absolute inset-[4.9%] border" style={{ borderColor: GOLD }} />
+      <div className="absolute inset-[5.6%] border border-dashed opacity-60" style={{ borderColor: GOLD }} />
+      <FlourishCorners color={GOLD} inset="6.2%" size="7.5%" />
+      <div className="absolute left-1/2 top-[50%] aspect-square w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border-[10px] opacity-[.05]" style={{ borderColor: p }} />
+      <div className="absolute bottom-[9%] right-[8%]"><Seal color={GOLD} accent={p} size={80} text="HONOURS" /></div>
+    </>;
+    case "aurora": return <>
+      <div className="absolute inset-0 opacity-45" style={{ background: `radial-gradient(circle at 0% 0%, ${p} 0, transparent 38%), radial-gradient(circle at 100% 100%, ${s} 0, transparent 42%), radial-gradient(circle at 100% 0%, ${s} 0, transparent 24%), radial-gradient(circle at 0% 100%, ${p} 0, transparent 22%)` }} />
+      <div className="absolute inset-[4.5%] rounded-[28px] border border-white bg-white/80 shadow-[0_10px_40px_rgba(15,23,42,.10)]" />
+      <div className="absolute left-[32%] right-[32%] top-[4.5%] h-[4px] rounded-b-full" style={{ background: `linear-gradient(90deg, ${p}, ${s})` }} />
+      <div className="absolute bottom-[4.5%] left-[40%] right-[40%] h-[4px] rounded-t-full" style={{ background: `linear-gradient(90deg, ${s}, ${p})` }} />
+      <div className="absolute inset-[6%] rounded-[22px] border opacity-30" style={{ borderColor: p }} />
+    </>;
+    case "corporate": return <>
+      <div className="absolute inset-y-0 left-0 w-[5.5%]" style={{ background: `linear-gradient(180deg, ${p}, ${s})` }} />
+      <div className="absolute inset-y-0 left-[6.3%] w-[3px]" style={{ backgroundColor: s }} />
+      <div className="absolute right-0 top-0 h-[14%] w-[24%] opacity-[.14]" style={{ backgroundImage: `repeating-linear-gradient(135deg, ${p} 0 10px, transparent 10px 22px)` }} />
+      <div className="absolute bottom-[4%] left-[8.5%] right-[3.5%] top-[4%] border opacity-25" style={{ borderColor: p }} />
+      <div className="absolute bottom-[4%] left-[8.5%] h-[4px] w-[22%]" style={{ backgroundColor: p }} />
+      <div className="absolute bottom-[4%] right-[3.5%] h-[4px] w-[10%]" style={{ backgroundColor: s }} />
+    </>;
+    case "ribbon": {
+      const sash = <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden><polygon points="0,38 62,100 42,100 0,58" fill={p} /><polygon points="0,66 34,100 25,100 0,75" fill={s} /><polygon points="0,30 70,100 66,100 0,34" fill={GOLD} /></svg>;
+      return <>
+        <div className="absolute inset-[4%] border-2" style={{ borderColor: p }} />
+        <div className="absolute inset-[5.4%] border opacity-50" style={{ borderColor: s }} />
+        <div className="absolute left-0 top-0 aspect-square w-[22%] -scale-y-100">{sash}</div>
+        <div className="absolute bottom-0 right-0 aspect-square w-[22%] -scale-x-100">{sash}</div>
+        <div className="absolute bottom-[8%] left-[7%]"><Seal color={p} accent={s} size={80} text="ACHIEVER" /></div>
+      </>;
+    }
+    case "midnight": return <>
+      <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, #070d1b 0%, #101b36 52%, #070d1b 100%)" }} />
+      <div className="absolute inset-0 opacity-40" style={{ background: `radial-gradient(ellipse at 50% 0%, ${p} 0, transparent 55%)` }} />
+      <div className="absolute inset-[3%] border" style={{ borderColor: GOLD }} />
+      <div className="absolute inset-[4.1%] border opacity-50" style={{ borderColor: GOLD }} />
+      <FlourishCorners color={GOLD} inset="4.8%" size="7%" />
+      <div className="absolute bottom-[9%] right-[7%]"><Seal color={GOLD} accent={p} size={78} /></div>
+    </>;
+    case "wave": return <>
+      <svg className="absolute inset-x-0 top-0 h-[23%] w-full" viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 0H1000V92C820 140 650 50 470 92S140 140 0 82Z" fill={s} opacity=".55" />
+        <path d="M0 0H1000V62C800 112 640 22 460 70S150 112 0 52Z" fill={p} />
+      </svg>
+      <svg className="absolute inset-x-0 bottom-0 h-[12%] w-full" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 100V40C200 0 380 80 560 46S860 10 1000 50V100Z" fill={s} opacity=".35" />
+        <path d="M0 100V68C220 36 420 96 620 66S880 40 1000 72V100Z" fill={p} />
+      </svg>
+      <div className="absolute inset-x-[4%] bottom-[12%] top-[22%] border-x opacity-25" style={{ borderColor: p }} />
+    </>;
+    default: return null;
+  }
+}
+
+const CertificatePreview = ({ data, certificateId, certificateRef }: { data: SimpleCertificateInput; certificateId?: string; certificateRef: React.RefObject<HTMLDivElement | null> }) => <div ref={certificateRef} className="certificate-print relative mx-auto aspect-[1.414/1] w-full max-w-[1100px] overflow-hidden bg-white p-[6%] shadow-xl print:max-w-none print:shadow-none" style={{ color: styleMeta[data.template_style]?.dark ? "#f1f5f9" : data.text_color }}>
   {data.template_style === "modern" && <><div className="absolute left-0 top-0 h-24 w-24" style={{ backgroundColor: data.primary_color }} /><div className="absolute left-12 top-0 h-16 w-16 opacity-90" style={{ backgroundColor: data.secondary_color }} /><div className="absolute bottom-0 right-0 h-20 w-20" style={{ backgroundColor: data.primary_color }} /><div className="absolute bottom-10 right-0 h-16 w-16 opacity-90" style={{ backgroundColor: data.secondary_color }} /><div className="absolute inset-[7%] border-2" style={{ borderColor: data.primary_color }} /></>}
   {data.template_style === "classic" && <><div className="absolute inset-3 border-[14px]" style={{ borderColor: data.primary_color }} /><div className="absolute inset-9 border-4 border-double opacity-60" style={{ borderColor: data.text_color }} /><div className="absolute inset-12 border border-dashed opacity-40" style={{ borderColor: data.text_color }} /><span className="absolute left-12 top-10 text-3xl opacity-50">★</span><span className="absolute right-12 top-10 text-3xl opacity-50">★</span><span className="absolute bottom-10 left-12 text-3xl opacity-50">★</span><span className="absolute bottom-10 right-12 text-3xl opacity-50">★</span></>}
-  {data.template_style === "executive" && <><div className="absolute -left-[8%] -top-[29%] h-[42%] w-[116%] rounded-[0_0_50%_50%]" style={{ backgroundColor: data.primary_color }} /><div className="absolute -left-[8%] -top-[26%] h-[42%] w-[116%] rounded-[0_0_50%_50%] opacity-55" style={{ backgroundColor: data.secondary_color }} /><div className="absolute inset-x-[5%] bottom-[5%] top-[6%] border-x-2 border-b-2" style={{ borderColor: data.primary_color }} /><div className="absolute right-[9%] top-[14%] flex h-16 w-16 items-center justify-center rounded-full border-4 text-2xl font-black" style={{ borderColor: data.secondary_color, color: data.secondary_color }}>★</div></>}
-  {data.template_style === "minimal" && <><div className="absolute inset-[5%] border" style={{ borderColor: data.secondary_color }} /><div className="absolute inset-x-[14%] top-[8%] border-t-4" style={{ borderColor: data.primary_color }} /><div className="absolute inset-x-[14%] bottom-[8%] border-t" style={{ borderColor: data.primary_color }} /></>}
-  {data.template_style === "geometric" && <><div className="absolute -left-20 -top-20 h-52 w-52 rotate-45" style={{ backgroundColor: data.primary_color }} /><div className="absolute -left-12 top-20 h-24 w-24 rotate-45 opacity-70" style={{ backgroundColor: data.secondary_color }} /><div className="absolute -bottom-20 -right-20 h-52 w-52 rotate-45" style={{ backgroundColor: data.primary_color }} /></>}
-  {data.template_style === "prestige" && <><div className="absolute inset-4 border-[6px] border-double" style={{ borderColor: data.primary_color }} /><div className="absolute inset-10 border" style={{ borderColor: data.secondary_color }} /></>}
-  <div className={`absolute z-20 max-w-[32%] break-words text-xs font-bold uppercase tracking-[.12em] sm:text-sm ${data.template_style === "executive" || data.template_style === "geometric" ? "text-white" : ""}`} style={{ left: `${data.software_house_name_position_x}%`, top: `${data.software_house_name_position_y}%` }}>{data.software_house_name || "Software House"}</div>
+  <CertificateBackdrop data={data} />
+  <div className={`absolute z-20 max-w-[32%] break-words text-xs font-bold uppercase tracking-[.12em] sm:text-sm ${styleMeta[data.template_style]?.lightLabel ? "text-white" : ""}`} style={{ left: `${data.software_house_name_position_x}%`, top: `${data.software_house_name_position_y}%` }}>{data.software_house_name || "Software House"}</div>
   {certificateId && <div className="absolute right-[8.5%] top-[8%] z-30 rounded-lg bg-white p-2 text-center shadow-sm"><QRCodeSVG value={`${typeof window === "undefined" ? (process.env.NEXT_PUBLIC_SITE_URL || "https://weconnectinnovativesolutions.com") : window.location.origin}/verify-certificate/${certificateId}`} size={82} level="H" marginSize={0} /><p className="mt-1 text-[7px] font-bold uppercase tracking-wider text-slate-700">Scan to verify</p></div>}
   {data.digital_stamp_url && <div className="pointer-events-none absolute bottom-[13%] left-1/2 z-0 -translate-x-1/2" style={{ height: data.digital_stamp_size, width: data.digital_stamp_size, opacity: data.digital_stamp_opacity, marginLeft: data.digital_stamp_offset_x }}><Image src={data.digital_stamp_url} alt="Software house stamp" fill className="object-contain" unoptimized /></div>}
-  <div className={`relative z-10 flex h-full flex-col items-center justify-center text-center ${data.template_style === "executive" ? "pt-[7%]" : ""}`}>
+  <div className={`relative z-10 flex h-full flex-col items-center justify-center text-center ${styleMeta[data.template_style]?.content || ""}`}>
     {data.logo_url ? <div className="relative mb-3 shrink-0" style={{ height: data.logo_size, width: data.logo_size * 1.75 }}><Image src={data.logo_url} alt="Software house logo" fill className="object-contain" unoptimized /></div> : <div className="mb-3 text-sm font-bold uppercase tracking-[.2em]">{data.software_house_name || "Software House"}</div>}
-    <h1 className={`text-3xl sm:text-5xl ${data.template_style === "classic" ? "font-serif font-black uppercase tracking-[.14em]" : data.template_style === "executive" ? "font-black uppercase tracking-wide" : "font-light"}`}>{data.template_style === "classic" ? "Certificate" : "Certificate of Completion"}</h1>{data.template_style === "classic" && <p className="mt-1 font-serif text-sm font-bold uppercase tracking-[.3em]">of Completion</p>}<p className="mt-5 text-sm sm:text-lg">This certificate is proudly awarded to</p>
-    <h2 className={`my-3 text-3xl sm:text-6xl ${data.template_style === "classic" || data.template_style === "prestige" ? "font-serif italic" : "font-black"}`} style={{ color: data.text_color }}>{data.student_name || "Student Name"}</h2>
+    <h1 className={data.template_style === "classic" ? "text-3xl sm:text-5xl font-serif font-black uppercase tracking-[.14em]" : styleMeta[data.template_style]?.title || "text-3xl sm:text-5xl font-light"}>{data.template_style === "classic" ? "Certificate" : "Certificate of Completion"}</h1>{data.template_style === "classic" && <p className="mt-1 font-serif text-sm font-bold uppercase tracking-[.3em]">of Completion</p>}<p className="mt-5 text-sm sm:text-lg">This certificate is proudly awarded to</p>
+    <h2 className={`my-3 text-3xl sm:text-6xl ${data.template_style === "classic" ? "font-serif italic" : styleMeta[data.template_style]?.name || "font-black"}`} style={{ color: styleMeta[data.template_style]?.dark ? GOLD : data.text_color }}>{data.student_name || "Student Name"}</h2>
     <p className="max-w-3xl text-sm leading-7 sm:text-xl">for successfully completing the <b>{data.course_name || "Internship Name"} Internship</b> at <b>{data.software_house_name || "Software House"}</b> over a period of <b>{data.duration_weeks || 8} weeks</b>, from {pretty(data.start_date)} to {pretty(data.end_date)}.</p>
     <p className="mt-3 text-xs tracking-wide sm:text-base">Software House Registration No. <b>{data.roll_number || "REGISTRATION-NUMBER"}</b></p>
-    <div className="mt-4 grid w-[72%] grid-cols-3 gap-3"><Metric label="Punctuality" value={data.punctuality_percentage} color={data.primary_color} /><Metric label="Task Completion" value={data.task_completion_percentage} color={data.primary_color} /><Metric label="Project Involvement" value={data.project_involvement_percentage} color={data.primary_color} /></div>
+    <div className="mt-4 grid w-[72%] grid-cols-3 gap-3"><Metric dark={styleMeta[data.template_style]?.dark} label="Punctuality" value={data.punctuality_percentage} color={styleMeta[data.template_style]?.dark ? GOLD : data.primary_color} /><Metric dark={styleMeta[data.template_style]?.dark} label="Task Completion" value={data.task_completion_percentage} color={styleMeta[data.template_style]?.dark ? GOLD : data.primary_color} /><Metric dark={styleMeta[data.template_style]?.dark} label="Project Involvement" value={data.project_involvement_percentage} color={styleMeta[data.template_style]?.dark ? GOLD : data.primary_color} /></div>
     <div className="relative mx-auto mt-4 w-[58%] min-w-72 max-w-2xl text-center">
       <div>
         {data.signature_url && <div className="relative mx-auto h-12 w-36 translate-y-2"><Image src={data.signature_url} alt="Digital signature" fill className="object-contain" unoptimized /></div>}
-        <div className="border-b-2 pb-2" style={{ borderColor: data.primary_color }}>&nbsp;</div>
+        <div className="border-b-2 pb-2" style={{ borderColor: styleMeta[data.template_style]?.dark ? GOLD : data.primary_color }}>&nbsp;</div>
         <p className="mt-2 break-words text-xs font-semibold leading-4">Head of {data.software_house_name || "Software House"}</p>
-        {(data.hr_email || data.hr_contact_number) && <p className="mt-1 break-words text-[10px] leading-4 text-slate-600">{data.hr_email && <span>HR: {data.hr_email}</span>}{data.hr_email && data.hr_contact_number && <span> · </span>}{data.hr_contact_number && <span>{data.hr_contact_number}</span>}</p>}
+        {(data.hr_email || data.hr_contact_number) && <p className={`mt-1 break-words text-[10px] leading-4 ${styleMeta[data.template_style]?.dark ? "text-slate-300" : "text-slate-600"}`}>{data.hr_email && <span>HR: {data.hr_email}</span>}{data.hr_email && data.hr_contact_number && <span> · </span>}{data.hr_contact_number && <span>{data.hr_contact_number}</span>}</p>}
       </div>
     </div>
   </div><style jsx global>{`@media print { body * { visibility:hidden!important } .certificate-print,.certificate-print * { visibility:visible!important } .certificate-print { position:fixed!important; inset:0!important; width:100vw!important; height:100vh!important; aspect-ratio:auto!important; } @page { size:A4 landscape; margin:0 } }`}</style>
 </div>;
 
-function Metric({ label, value, color }: { label: string; value: number; color: string }) { return <div className="rounded-md border bg-white/80 px-2 py-1.5" style={{ borderColor: color }}><b className="block text-sm sm:text-lg" style={{ color }}>{value}%</b><span className="block text-[9px] font-bold uppercase tracking-wide sm:text-[11px]">{label}</span></div>; }
+function Metric({ label, value, color, dark }: { label: string; value: number; color: string; dark?: boolean }) { return <div className={`rounded-md border px-2 py-1.5 ${dark ? "bg-white/5" : "bg-white/80"}`} style={{ borderColor: color }}><b className="block text-sm sm:text-lg" style={{ color }}>{value}%</b><span className="block text-[9px] font-bold uppercase tracking-wide sm:text-[11px]">{label}</span></div>; }
