@@ -44,7 +44,7 @@ export function AccountsManager() {
 
   // Filters
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("active");
   const [toolFilter, setToolFilter] = useState("All");
   const [workspaceTab, setWorkspaceTab] = useState<"accounts" | "pending" | "renewals">("accounts");
 
@@ -338,10 +338,17 @@ export function AccountsManager() {
     }
     return true;
   }).sort((a, b) => {
-    const priority: Record<string, number> = { expired: 0, expiring_soon: 1, active: 2, banned: 3 };
-    return priority[a.display_status] - priority[b.display_status] ||
-      (a.end_date || "9999-12-31").localeCompare(b.end_date || "9999-12-31");
+    // Latest added account first
+    return String(b.created_at || b.start_date || "").localeCompare(String(a.created_at || a.start_date || ""));
   });
+
+  const statusTabs = [
+    { value: "active", label: "Active", count: activeCount },
+    { value: "expiring_soon", label: "Expiring Soon", count: expiringCount },
+    { value: "expired", label: "Expired", count: expiredCount },
+    { value: "banned", label: "Banned", count: bannedCount },
+    { value: "All", label: "All", count: accountsWithStatus.length },
+  ];
 
   const pendingPayments = accounts.flatMap(account =>
     (account.am_assignments || [])
@@ -610,16 +617,6 @@ export function AccountsManager() {
           </div>
         </div>
         <div className="w-full md:w-48">
-          <label className="block mb-1 text-xs font-semibold text-gray-500">Status</label>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
-            <option value="All">All</option>
-            <option value="active">Active</option>
-            <option value="expiring_soon">Expiring Soon</option>
-            <option value="expired">Expired</option>
-            <option value="banned">Banned</option>
-          </select>
-        </div>
-        <div className="w-full md:w-48">
           <label className="block mb-1 text-xs font-semibold text-gray-500">Tool Filter</label>
           <select value={toolFilter} onChange={(e) => setToolFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
             <option>All</option>
@@ -628,6 +625,32 @@ export function AccountsManager() {
             ))}
           </select>
         </div>
+      </div>
+
+      {/* Status tabs */}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Account status">
+        {statusTabs.map(tab => {
+          const selected = statusFilter === tab.value;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setStatusFilter(tab.value)}
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                selected
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+              }`}
+            >
+              {tab.label}
+              <span className={`rounded-full px-2 py-0.5 text-xs ${selected ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"}`}>
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Background refresh indicator — keeps the list visible instead of blanking it */}
