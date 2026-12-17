@@ -40,3 +40,7 @@ android/signing/*.jks
 # Local agent worktrees (never commit these)
 .cindy-worktrees/
 .worktrees/
+
+# OpenNext / Cloudflare
+.open-next/
+.wrangler/
