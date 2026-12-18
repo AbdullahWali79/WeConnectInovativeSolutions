@@ -12,6 +12,7 @@ import {
 import { Icon } from "@/components/icon";
 import { accountStatus, daysUntil } from "@/lib/accounts-renewal";
 import { RenewalWorkspace } from "./renewal-workspace";
+import { exportAccountsWorkbook } from "@/lib/accounts-export";
 
 function expiryLabel(date: string): string {
   const days = daysUntil(date);
@@ -26,6 +27,7 @@ export function AccountsManager() {
   const [password, setPassword] = useState("");
   const [unlockError, setUnlockError] = useState("");
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -167,6 +169,32 @@ export function AccountsManager() {
       if (fileInputRef.current) fileInputRef.current.value = "";
     };
     reader.readAsText(file);
+  };
+
+  /** Downloads every Accounts Manager record as one Excel workbook (one sheet per data set). */
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const [workspace, clientRes] = await Promise.all([fetchAccountsWorkspace(), fetchClients()]);
+      if (!workspace.success) {
+        setToast({ type: "error", message: workspace.error || "Could not load data for export." });
+        return;
+      }
+      const fileName = await exportAccountsWorkbook({
+        accounts: workspace.accounts || [],
+        sellers: workspace.sellers || [],
+        banks: workspace.banks || [],
+        subscriptions: workspace.subscriptions || [],
+        followups: workspace.followups || [],
+        debts: workspace.debts || [],
+        clients: clientRes.success ? clientRes.clients || [] : [],
+      });
+      setToast({ type: "success", message: `Exported ${fileName}` });
+    } catch {
+      setToast({ type: "error", message: "Excel export failed. Please try again." });
+    } finally {
+      setExporting(false);
+    }
   };
 
   /**
@@ -508,6 +536,10 @@ export function AccountsManager() {
           <button onClick={() => setIsAddSellerModalOpen(true)} className="flex items-center justify-center gap-2 rounded-lg border border-white/40 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/10 sm:px-4 sm:text-sm">
             <Icon name="sell" className="text-[18px]" />
             Add Seller
+          </button>
+          <button disabled={exporting} onClick={() => void handleExportExcel()} className="flex items-center justify-center gap-2 rounded-lg border border-white/40 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60 sm:px-4 sm:text-sm">
+            <Icon name={exporting ? "sync" : "download"} className={`text-[18px] ${exporting ? "animate-spin" : ""}`} />
+            {exporting ? "Exporting..." : "Export Excel"}
           </button>
         </div>
       </div>
