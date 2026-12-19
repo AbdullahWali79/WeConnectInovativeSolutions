@@ -30,7 +30,7 @@ function pageName(path: string) {
     "/student": "Dashboard", "/student/tasks": "Tasks", "/student/courses": "Courses",
     "/student/syllabus": "Syllabus", "/student/progress": "Progress", "/student/projects": "Projects",
     "/student/assigned-projects": "Assigned Projects", "/student/client-hunting": "Client Hunting",
-    "/student/social-media": "Social Media", "/student/profile": "Profile", "/student/videos": "Videos",
+    "/student/profile": "Profile", "/student/videos": "Videos",
     "/student/helping-videos": "Helping Videos", "/student/seat-reservation": "Seat Reservation",
   };
   return names[path] || path.replace(/^\/student\/?/, "").replaceAll("-", " ") || "Dashboard";

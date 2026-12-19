@@ -20,7 +20,6 @@ GUIDANCE
 - Treat active products as examples of services and completed work.
 - For a new project or quotation, guide the visitor to /contact.
 - For course admission, guide the visitor to /courses and /apply.
-- For research support, guide the visitor to /research-consultancy.
 - Include the most relevant internal website path when it helps the visitor.
 
 FEW-SHOT EXAMPLES
@@ -73,7 +72,7 @@ export async function buildWebsiteKnowledge() {
   const productText = products.map((item) => `- ${item.name} [${item.category}]: ${item.short_description ?? item.full_description ?? "No description"}. Public link: ${item.product_link ?? "/products"}`).join("\n");
   const courseText = courses.map((item) => `- ${item.title}: ${item.description ?? "No description"}. Duration: ${item.duration ?? "Contact us"}; level: ${item.level ?? "Not specified"}`).join("\n");
   const blogText = blogs.map((item) => `- ${item.title}: ${item.excerpt ?? "Read on the website"} (/blogs/${item.slug})`).join("\n");
-  return `WEBSITE NAVIGATION\n- Products: /products\n- Courses: /courses\n- Apply: /apply\n- Contact: /contact\n- Research consultancy: /research-consultancy\n- Testimonials: /testimonials\n- Internships: /internships\n\nACTIVE PRODUCTS AND SERVICES\n${productText || "No active products listed."}\n\nACTIVE COURSES\n${courseText || "No active courses listed."}\n\nRECENT ARTICLES\n${blogText || "No articles listed."}`.slice(0, 30000);
+  return `WEBSITE NAVIGATION\n- Products: /products\n- Courses: /courses\n- Apply: /apply\n- Contact: /contact\n- Testimonials: /testimonials\n- Internships: /internships\n\nACTIVE PRODUCTS AND SERVICES\n${productText || "No active products listed."}\n\nACTIVE COURSES\n${courseText || "No active courses listed."}\n\nRECENT ARTICLES\n${blogText || "No articles listed."}`.slice(0, 30000);
 }
 
 function extractGeminiText(payload: unknown) {

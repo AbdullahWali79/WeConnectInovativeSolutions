@@ -495,7 +495,6 @@ export function StudentDashboard() {
       { label: "My tasks", href: "/student/tasks", icon: "assignment" },
       { label: "Syllabus", href: "/student/syllabus", icon: "menu_book" },
       { label: "Projects", href: "/student/projects", icon: "folder_special" },
-      { label: "Social media", href: "/student/social-media", icon: "share" },
     ];
 
     return (

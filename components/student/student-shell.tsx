@@ -25,7 +25,6 @@ const defaultNav: StudentNavItem[] = [
   { href: "/student/syllabus", label: "Syllabus", icon: "menu_book" },
   { href: "/student/talent-portfolio", label: "Talent Portfolio", icon: "badge" },
   { href: "/student/client-hunting", label: "Client Hunting", icon: "manage_search" },
-  { href: "/student/social-media", label: "Social Media", icon: "share" },
   { href: "/student/campaigns", label: "Social Media Campaigns", icon: "rocket_launch" },
   { href: "/student/assigned-projects", label: "Assigned Projects", icon: "assignment_turned_in" },
   { href: "/student/projects", label: "Projects", icon: "folder_special" },

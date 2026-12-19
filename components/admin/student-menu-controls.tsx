@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 const MENU_OPTIONS = [
   ["dashboard", "My Dashboard", "dashboard"], ["campaigns", "Social Media Campaigns", "rocket_launch"], ["profile", "My Profile", "person"], ["tasks", "Tasks / Add Task", "add_task"],
   ["ai-tools", "AI Tools", "smart_toy"], ["seat-reservation", "Reserve a Seat", "event_seat"], ["syllabus", "Syllabus", "menu_book"],
-  ["talent-portfolio", "Talent Portfolio", "badge"], ["client-hunting", "Client Hunting", "manage_search"], ["social-media", "Social Media", "share"],
+  ["talent-portfolio", "Talent Portfolio", "badge"], ["client-hunting", "Client Hunting", "manage_search"],
   ["assigned-projects", "Assigned Projects", "assignment_turned_in"], ["projects", "Projects", "folder_special"], ["progress", "My Progress", "monitoring"],
   ["videos", "My Videos", "videocam"], ["helping-videos", "Helping Videos", "smart_display"],
 ] as const;

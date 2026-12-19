@@ -63,7 +63,6 @@ export const navGroups: NavGroup[] = [
     { href: "/admin/announcements", label: "Announcements", icon: "campaign", permission: "announcements.view" },
     { href: "/admin/feedback", label: "Feedback", icon: "reviews", adminOnly: true },
     { href: "/admin/blogs", label: "Blogs", icon: "article", adminOnly: true },
-    { href: "/admin/social-media", label: "Social Media", icon: "share", adminOnly: true },
     { href: "/admin/promotional-popups", label: "Promotions", icon: "auto_awesome", permission: "promotional_popups.view" },
   ]},
   { id: "forms", label: "Forms", icon: "dynamic_form", items: [
@@ -80,10 +79,6 @@ export const navGroups: NavGroup[] = [
   { id: "team", label: "Team & Permissions", icon: "manage_accounts", items: [
     { href: "/admin/team-members", label: "Team Members", icon: "groups", permission: "team_members.view" },
     { href: "/admin/subadmins", label: "Teachers / Sub-Admins", icon: "manage_accounts", adminOnly: true },
-  ]},
-  { id: "study_abroad", label: "Study Abroad", icon: "flight_takeoff", items: [
-    { href: "/admin/study-abroad/add", label: "Add Opportunity", icon: "add_circle", adminOnly: true },
-    { href: "/admin/study-abroad/opportunities", label: "Opportunities List", icon: "list_alt", adminOnly: true },
   ]},
   { id: "settings", label: "Settings", icon: "settings", items: [
     { href: "/admin/settings/intro-video", label: "Intro Video", icon: "smart_display", adminOnly: true },

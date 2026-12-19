@@ -14,7 +14,6 @@ const faqs = [
   { question: "Do you build custom desktop applications?", answer: "Yes, we build cross-platform desktop applications using Python and Electron. We also provide maintenance and feature updates for existing software." },
   { question: "How can I discuss a new project?", answer: "Share your requirements through /contact and the team can review the scope, timeline, and next steps." },
   { question: "How can I join a course?", answer: "View active courses on /courses, then submit your application through /apply." },
-  { question: "Do you provide research consultancy?", answer: "Yes. Visit /research-consultancy for available academic research support and guidance." },
   { question: "Where can I see client feedback?", answer: "Approved client and student feedback is available on /testimonials." },
 ];
 
@@ -25,7 +24,6 @@ function getAnswerCtas(text: string): ChatCta[] {
   if (/\/products|product|portfolio|previous work|our work/.test(value)) actions.push({ href: "/products", label: "View Products", icon: "inventory_2" });
   if (/\/courses|course|training/.test(value)) actions.push({ href: "/courses", label: "View Courses", icon: "school" });
   if (/\/apply|application|admission|join/.test(value)) actions.push({ href: "/apply", label: "Apply Now", icon: "send" });
-  if (/research-consultancy|research support|thesis/.test(value)) actions.push({ href: "/research-consultancy", label: "Research Support", icon: "science" });
   return actions.filter((action, index, list) => list.findIndex((item) => item.href === action.href) === index).slice(0, 2);
 }
 

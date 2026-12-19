@@ -36,7 +36,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/contact", "monthly", 0.8],
     ["/team", "monthly", 0.5],
     ["/testimonials", "monthly", 0.6],
-    ["/research-consultancy", "monthly", 0.5],
   ] as const;
 
   // Build slug map for collision-free product URLs in the sitemap

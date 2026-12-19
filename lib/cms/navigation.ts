@@ -15,13 +15,6 @@ export const navCategories: NavCategory[] = [
   { label: "Talent", href: "/talent", path: "/talent" },
   { label: "Services", href: "/services", path: "/services" },
   {
-    label: "Study Abroad",
-    items: [
-      { href: "/research-consultancy", path: "/research-consultancy", label: "Overview" },
-      { href: "/study-abroad/opportunities", path: "/study-abroad/opportunities", label: "Opportunities" },
-    ],
-  },
-  {
     label: "Learning",
     items: [
       { href: "/courses", path: "/courses", label: "Courses" },

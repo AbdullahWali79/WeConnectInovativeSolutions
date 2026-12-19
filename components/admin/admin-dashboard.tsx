@@ -119,7 +119,6 @@ export function AdminDashboard({
                   "announcements": "/admin/announcements",
                   "feedback": "/admin/feedback",
                   "blogs": "/admin/blogs",
-                  "social-media": "/admin/social-media",
                   "promotions": "/admin/promotional-popups",
                   "forms": "/admin/forms/client-hunt",
                   "completion": "/admin/completions",
