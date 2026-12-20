@@ -16,6 +16,7 @@ export default function LoginPage() {
   const message = searchParams.get("message");
   const supabase = createSupabaseBrowserClient();
   const [loading, setLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState("Signing in...");
   const [toast, setToast] = useState<ToastState>(
     message ? { type: "info", message: statusMessage(message) } : null,
   );
@@ -27,7 +28,10 @@ export default function LoginPage() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  async function routeAfterAuth(userId: string) {
+  // Returns true when the user is being sent to a new page, so the loading
+  // indicator stays on until that page opens.
+  async function routeAfterAuth(userId: string): Promise<boolean> {
+    setLoadingText("Checking your account...");
     const { data } = await supabase.from("profiles").select("role,status").eq("id", userId).single();
     let profile = data as Pick<Profile, "role" | "status"> | null;
 
@@ -39,14 +43,14 @@ export default function LoginPage() {
       if (error || !checkedProfile) {
         await supabase.auth.signOut();
         setToast({ type: "error", message: "Unable to verify account access. Please try again." });
-        return;
+        return false;
       }
       profile = checkedProfile as Pick<Profile, "role" | "status">;
     }
 
     if (!profile) {
       setToast({ type: "info", message: "Profile is being created. Try again after a moment." });
-      return;
+      return false;
     }
 
     if (profile.status !== "approved") {
@@ -54,13 +58,15 @@ export default function LoginPage() {
       // Clear that session so a deactivated student is never left signed in.
       await supabase.auth.signOut();
       setToast({ type: "info", message: statusMessage(profile.status) });
-      return;
+      return false;
     }
+
+    setLoadingText("Opening your dashboard...");
 
     if (next) {
       router.push(next);
       router.refresh();
-      return;
+      return true;
     }
 
     if (profile.role === "teacher") {
@@ -74,11 +80,12 @@ export default function LoginPage() {
       const landing = firstAllowedAdminRoute((permissions ?? []).map((row) => row.permission_key));
       router.push(landing ?? "/admin");
       router.refresh();
-      return;
+      return true;
     }
 
     router.push(profile.role === "admin" ? "/admin" : "/student");
     router.refresh();
+    return true;
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -96,17 +103,26 @@ export default function LoginPage() {
       return;
     }
 
+    if (loading) return;
+    setLoadingText("Signing in...");
     setLoading(true);
 
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password: form.password });
-    setLoading(false);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: form.password });
 
-    if (error) {
-      setToast({ type: "error", message: error.message });
-      return;
+      if (error) {
+        setToast({ type: "error", message: error.message });
+        setLoading(false);
+        return;
+      }
+
+      const navigating = data.user ? await routeAfterAuth(data.user.id) : false;
+      // Keep the button locked while the next page loads.
+      if (!navigating) setLoading(false);
+    } catch {
+      setToast({ type: "error", message: "Network error. Check your internet connection and try again." });
+      setLoading(false);
     }
-
-    if (data.user) await routeAfterAuth(data.user.id);
   }
 
   return (
@@ -147,7 +163,7 @@ export default function LoginPage() {
 
             <label className="block">
               <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--wc-on-surface-variant)]">Email</span>
-              <input value={form.email} onChange={(event) => updateField("email", event.target.value)} className="w-full rounded-xl border border-[var(--wc-outline-variant)] bg-black/20 px-5 py-4 text-on-surface placeholder-[#5B6B88] focus:border-[var(--wc-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--wc-secondary)] transition-all" type="email" autoComplete="email" placeholder="you@example.com" required />
+              <input disabled={loading} value={form.email} onChange={(event) => updateField("email", event.target.value)} className="w-full rounded-xl border border-[var(--wc-outline-variant)] bg-black/20 px-5 py-4 text-on-surface placeholder-[#5B6B88] focus:border-[var(--wc-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--wc-secondary)] transition-all" type="email" autoComplete="email" placeholder="you@example.com" required />
             </label>
 
             <label className="block">
@@ -156,6 +172,7 @@ export default function LoginPage() {
                 <input
                   value={form.password}
                   onChange={(event) => updateField("password", event.target.value)}
+                  disabled={loading}
                   className="w-full rounded-xl border border-[var(--wc-outline-variant)] bg-black/20 px-5 py-4 text-on-surface placeholder-[#5B6B88] focus:border-[var(--wc-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--wc-secondary)] transition-all pr-12"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
@@ -174,9 +191,22 @@ export default function LoginPage() {
               </div>
             </label>
 
-            <button disabled={loading} className="w-full rounded-xl bg-gradient-to-r from-[var(--wc-secondary)] to-[var(--wc-brand-accent)] py-4 text-sm font-black text-on-primary shadow-[0_0_20px_rgba(var(--landing-accent-rgb),0.3)] transition-all hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(var(--landing-accent-rgb),0.5)] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100">
-              {loading ? "WORKING..." : "SIGN IN"}
+            <button type="submit" disabled={loading} aria-busy={loading} className="flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[var(--wc-secondary)] to-[var(--wc-brand-accent)] py-4 text-sm font-black text-on-primary shadow-[0_0_20px_rgba(var(--landing-accent-rgb),0.3)] transition-all hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(var(--landing-accent-rgb),0.5)] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100">
+              {loading ? (
+                <>
+                  <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-current border-t-transparent" aria-hidden="true" />
+                  <span>{loadingText.toUpperCase()}</span>
+                </>
+              ) : (
+                "SIGN IN"
+              )}
             </button>
+
+            {loading && (
+              <p role="status" aria-live="polite" className="-mt-3 text-center text-xs text-[var(--wc-on-surface-variant)]">
+                Please wait, this can take a few seconds. Don&apos;t press the button again.
+              </p>
+            )}
 
             <div className="rounded-2xl border border-[var(--wc-secondary)]/40 bg-[var(--wc-secondary)]/10 p-4 text-center">
               <p className="text-sm text-[var(--wc-on-surface-variant)]">
