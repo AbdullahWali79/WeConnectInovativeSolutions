@@ -31,11 +31,11 @@ export const navCategories: NavCategory[] = [
     ],
   },
   { label: "Our Products", href: "/products", path: "/products" },
+  { label: "Our Team", href: "/team", path: "/team" },
   {
     label: "More",
     items: [
       { href: "/#overview", path: "/", label: "About Us" },
-      { href: "/team", path: "/team", label: "Our Team" },
       { href: "/mous", path: "/mous", label: "Partners" },
       { href: "/videos", path: "/videos", label: "Student Videos" },
       { href: "/testimonials", path: "/testimonials", label: "Client Reviews" },
