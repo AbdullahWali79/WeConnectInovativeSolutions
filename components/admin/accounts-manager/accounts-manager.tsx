@@ -366,7 +366,13 @@ export function AccountsManager() {
     }
     return true;
   }).sort((a, b) => {
-    // Latest added account first
+    // Fewest days left first, then already-expired (most recent first), then accounts without an expiry date
+    const daysA = daysUntil(a.end_date);
+    const daysB = daysUntil(b.end_date);
+    const group = (days: number | null) => (days === null ? 2 : days < 0 ? 1 : 0);
+    if (group(daysA) !== group(daysB)) return group(daysA) - group(daysB);
+    if (daysA !== null && daysB !== null && daysA !== daysB) return Math.abs(daysA) - Math.abs(daysB);
+    // Same expiry: latest added account first
     return String(b.created_at || b.start_date || "").localeCompare(String(a.created_at || a.start_date || ""));
   });
 
