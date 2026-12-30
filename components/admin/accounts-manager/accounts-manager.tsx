@@ -759,7 +759,7 @@ export function AccountsManager() {
                       <div className="mb-3 flex items-center justify-between gap-2">
                         <h4 className="text-[10px] font-bold text-gray-500 tracking-wider">ACCESS</h4>
                         <CopyButton
-                          text={`${acc.login_email}\n${acc.login_password}`}
+                          text={`${acc.tool_name} ID : ${acc.login_email}\nPassword: ${acc.login_password}`}
                           title="Copy email and password together"
                           showLabel
                           label="Copy both"
