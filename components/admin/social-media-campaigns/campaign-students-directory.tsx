@@ -13,7 +13,7 @@ import {
   setCampaignStudentActive,
 } from "@/app/admin/social-media-campaigns/actions";
 
-/** Inactive = deactivated by an admin or by the 7-day inactivity rule (status "rejected"). */
+/** Inactive = deactivated by an admin or by the 1-month inactivity rule (status "rejected"). */
 function isStudentInactive(s: { status?: string | null; admin_status?: string | null }) {
   return s.status === "rejected" || s.status === "inactive" || s.admin_status === "inactive";
 }
@@ -261,7 +261,7 @@ export function CampaignStudentsDirectory({
     void onReload();
   }
 
-  // Re-activate / deactivate right from this page (e.g. after 7-day auto-deactivation)
+  // Re-activate / deactivate right from this page (e.g. after 1-month auto-deactivation)
   const [togglingStudentId, setTogglingStudentId] = useState<string | null>(null);
   async function handleToggleActive(student: CampaignStudentRow) {
     const activate = isStudentInactive(student);

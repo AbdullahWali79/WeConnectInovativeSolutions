@@ -230,6 +230,6 @@ export default function LoginPage() {
 function statusMessage(status: string) {
   if (status === "session_expired") return "Your session expired. Sign in again to continue.";
   if (status === "pending" || status === "profile_pending") return "Your profile is pending admin approval.";
-  if (status === "rejected") return "Your account is inactive or your application was rejected. Accounts become inactive after 7 days without portal activity. Contact admin to activate your account.";
+  if (status === "rejected") return "Your account is inactive or your application was rejected. Accounts become inactive after 1 month without portal activity. Contact admin to activate your account.";
   return "Continue after your account status is approved.";
 }

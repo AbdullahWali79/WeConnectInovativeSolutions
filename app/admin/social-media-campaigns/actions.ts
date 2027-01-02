@@ -1637,7 +1637,7 @@ export async function adminUpdateCampaignStudent(
     };
     if (status) {
       // profiles.status only allows pending/approved/rejected; an inactive student
-      // is stored the same way the 7-day auto-deactivation stores it.
+      // is stored the same way the 1-month auto-deactivation stores it.
       profileUpdate.status = status === "inactive" ? "rejected" : "approved";
       profileUpdate.admin_status = status === "inactive" ? "inactive" : "approved";
     }
@@ -1658,7 +1658,7 @@ export async function adminUpdateCampaignStudent(
 
 /**
  * Re-activates (or deactivates) a campaign student's login straight from the
- * campaign students page, e.g. after the 7-day inactivity auto-deactivation.
+ * campaign students page, e.g. after the 1-month inactivity auto-deactivation.
  * Re-activating sets status back to approved, which also resets the inactivity clock.
  */
 export async function setCampaignStudentActive(studentId: string, active: boolean) {
